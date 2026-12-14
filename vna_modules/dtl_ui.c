@@ -1320,10 +1320,21 @@ static void l_about_screen(void) {
   l_text(8, 99, 0, 1, C_TEXT, C_BG, "by Dude Tested and Friends");
   l_lines(8, 118, 1, C_MUTED, 12, "Free and open source (GPL).\nBuilt on NanoVNA-D by DiSlord,\nfrom the original NanoVNA by edy555.");
   l_lines(8, 160, 1, C_MUTED, 12, "github.com/HamRadioDude/\nNanoVNA-DipStick");
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: this build's fork beside the original's link, and the easter egg
+  // top right (at the bottom it would sit under the keys)
+  l_text(176, 160, 0, 1, C_ACCENT, C_BG, "Landscape by C0zy");
+  l_lines(176, 172, 1, C_MUTED, 12, "github.com/Slushy90/\nNanoVNA-DipStick");
+  if (L.about_taps >= 5) {
+    l_fill(L_W - 200, 24, 192, 34, C_ACCENT);
+    l_text(L_W - 104, 32, 1, 2, C_BG, C_ACCENT, "DUDE APPROVED");
+  }
+#else
   if (L.about_taps >= 5) {
     l_fill(12, 196, L_W - 24, 40, C_ACCENT);
     l_text(L_W / 2, 206, 1, 2, C_BG, C_ACCENT, "DUDE APPROVED");
   }
+#endif
   l_keys("BACK", NULL, NULL, NULL);                 // back to Settings
 }
 
