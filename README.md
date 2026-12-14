@@ -1,9 +1,8 @@
-# Dude Tested and Friends firmware for the NanoVNA-H4
-
-## This fork: DipStick Lite in landscape
+# DipStick Lite in landscape for the 2.8" NanoVNA-H
 
 **Unofficial fork by C0zy.** The `landscape` branch builds DipStick Lite for the
-2.8" NanoVNA-H in landscape (320 x 240) instead of portrait. It is Dude Tested's
+2.8" NanoVNA-H in landscape (320 x 240) instead of portrait. Tested on a 2.8"
+NanoVNA-H only; it is not for the 4" NanoVNA-H4. It is Dude Tested's
 Lite 0.16 with only the screen layout changed: measuring, calibration and settings
 storage are untouched, and calibrations carry over from official Lite.
 
@@ -29,10 +28,11 @@ storage are untouched, and calibrations carry over from official Lite.
 | ![Settings](doc/dt-lite-landscape/settings.png) | ![Bands mine](doc/dt-lite-landscape/bands-mine.png) | |
 
 Screenshots from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
-The original README follows.
+The original README (Dude Tested's, for the H4 and the H) follows.
 
 ---
 
+# Dude Tested and Friends firmware for the NanoVNA-H4
 
 Turn a NanoVNA-H4 into an easy, handheld antenna analyzer: hold it with the
 ports on top, pick a band, read the SWR. Calibration walks you through it with
