@@ -1028,6 +1028,16 @@ int main(int argc, char **argv) {
     tap(120, 112); expect("landscape: tap on TARGET opens the number pad", L.view == LV_KEYPAD);
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: Tune Mode's STEP key, after a few live sweeps
+    L.view = LV_TUNE; L.dirty = true; l_render(); loop_once(); loop_once();
+    int st = L.tune_step; keyl("STEP"); loop_once();
+    printf("  tune_step %d -> %d\n", st, L.tune_step);
+    expect("landscape: STEP steps", L.tune_step != st);
+    st = L.tune_step; tap(60, 137); expect("landscape: tap on the STEP row steps", L.tune_step != st && L.view == LV_TUNE);
+    screen("tune_live_landscape");
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

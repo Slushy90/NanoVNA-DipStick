@@ -936,7 +936,12 @@ static void l_tune_screen(void) {
   plot_printf(b, sizeof b, "%.1f %c j%.1f", ARG_F(L.tune_r), L.tune_x < 0 ? '-' : '+', ARG_F(L.tune_x < 0 ? -L.tune_x : L.tune_x));
   l_row(y, "IMPEDANCE", b, C_TEXT);
   // Meter: 1 to 3, green to 1.5, yellow to 2
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: the meter between IMPEDANCE and the keys (at y=200 it would paint over them on every sweep)
+  int mx = 8, my = L_KEYS_Y - 38, mw = L_W - 16, mh = 18;
+#else
   int mx = 8, my = 200, mw = L_W - 16, mh = 24;
+#endif
   float v = L.tune_swr > 0 ? L.tune_swr : 3.0f;
   if (!(v < 3.0f)) v = 3.0f;
   int w = (int)((v - 1.0f) / 2.0f * mw);
@@ -1619,6 +1624,9 @@ static void l_touch(int x, int y) {
     return;
   }
   if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }   // tap FREQUENCY: type it
+#ifdef DT_LITE_LANDSCAPE
+  if (L.view == LV_TUNE && y >= 132 && y < 146) { L.tune_step = (L.tune_step + 1) % L_TUNE_STEPS; L.live = true; return; }   // tap STEP: next step, as the key does
+#endif
   if (L.view == LV_CHECK) {
     // TARGET at y=116, MODE just under it (same layout as l_check_screen)
 #ifdef DT_LITE_LANDSCAPE
