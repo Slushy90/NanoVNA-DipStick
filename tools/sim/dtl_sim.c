@@ -1020,6 +1020,14 @@ int main(int argc, char **argv) {
     expect("landscape: BAND- / BAND+ keep their order", l_key_slot(0) == 1 && l_key_slot(1) == 2);
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: a tap on the upper half of the MODE text steps MODE, not TARGET
+    L.view = LV_CHECK; L.dirty = true; l_render(); int m = dt_mode;
+    tap(120, 129); expect("landscape: tap at the top of MODE steps MODE", L.view == LV_CHECK && dt_mode != m);
+    tap(120, 145); expect("landscape: tap just under MODE steps MODE", L.view == LV_CHECK);
+    tap(120, 112); expect("landscape: tap on TARGET opens the number pad", L.view == LV_KEYPAD);
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

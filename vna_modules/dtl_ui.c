@@ -1581,8 +1581,15 @@ static void l_touch(int x, int y) {
   if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }   // tap FREQUENCY: type it
   if (L.view == LV_CHECK) {
     // TARGET at y=116, MODE just under it (same layout as l_check_screen)
+#ifdef DT_LITE_LANDSCAPE
+    // Landscape: taller zones, split halfway between the two rows (TARGET text 116-126,
+    // MODE 130-140); MODE runs on down over the advice, where nothing else is tapped
+    if (y >= 106 && y < 128) { l_kp_open(1); return; }                     // tap TARGET: type it
+    if (y >= 128 && y < 150) { dt_mode_cycle(1); L.dirty = true; return; }
+#else
     if (y >= 116 && y < 130) { l_kp_open(1); return; }                     // tap TARGET: type it
     if (y >= 130 && y < 146) { dt_mode_cycle(1); L.dirty = true; return; }
+#endif
   }
   if (L.view == LV_COAX && L.cx_step == 0 && y >= 108 && y < 136) {   // tap STEP: 0.1, 1, 10
     L.cx_lstep = (L.cx_lstep + 1) % 3; L.live = true; return;
