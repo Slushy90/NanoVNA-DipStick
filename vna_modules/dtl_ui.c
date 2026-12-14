@@ -861,15 +861,25 @@ static void l_check_screen(void) {
     ac = pct < 0.3f && !(L.res.flags & 0x03) ? C_GOOD : C_ACCENT;
     if (L.res.flags & 0x03) sub = "The dip is outside the sweep.";
   } else if (ok) { strcpy(b, "NO DIP"); sub = "Dummy load, lossy coax or broadband."; }
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: the advice bottom left, the graph bottom right beside it, and the
+  // line under the advice across the full width just above the keys
+  l_textf(8, y + 2, 0, 2, ac, C_BG, 184, b);          // NOT CALIBRATED is the widest
+  l_textf(8, L_KEYS_Y - 12, 0, 1, C_MUTED, C_BG, L_W - 16, sub);
+  int gx = 210, gy = y + 4, gw = L_W - gx - 8, gh = L_KEYS_Y - 16 - gy;
+  const int lx = gx - 12, l3 = gy - 2, l2 = gy + gh / 2 - 3;   // labels pulled apart on the short graph
+#else
   l_textf(8, y, 0, 2, ac, C_BG, L_W - 16, b);
   l_textf(8, y + 24, 0, 1, C_MUTED, C_BG, L_W - 16, sub);
   // SWR across the band, 1:1 to 3:1, with the target marked
   int gx = 20, gy = 188, gw = L_W - 28, gh = 80;
+  const int lx = 8, l3 = gy, l2 = gy + gh / 2 - 5;
+#endif
   const int16_t grid[2] = {(int16_t)(gy + gh - 1), (int16_t)(gy + gh / 2)};   // 1:1, 2:1
   const pixel_t gcol[2] = {C_LINE, C_LINE};
   if (!l_live) {
-    l_text(8, gy, 0, 1, C_MUTED, C_BG, "3");
-    l_text(8, gy + gh / 2 - 5, 0, 1, C_MUTED, C_BG, "2");
+    l_text(lx, l3, 0, 1, C_MUTED, C_BG, "3");
+    l_text(lx, l2, 0, 1, C_MUTED, C_BG, "2");
   }
   if (L.have && sweep_points > 1) {
     int mark = -1;
