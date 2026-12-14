@@ -721,6 +721,8 @@ static float l_cx_len_m(void) {
 //------------------------------------------------------------------------------
 // Screens
 //------------------------------------------------------------------------------
+// A list may colour its values row by row (the Calibrate list: SAVED in green); NULL: all grey
+static pixel_t (*l_vcol)(int);
 static void l_list(const char *title, int n, const char *(*label)(int), const char *(*value)(int)) {
   if (L.sel < L.top) L.top = L.sel;
   if (L.sel >= L.top + L_ROWS) L.top = L.sel - L_ROWS + 1;
@@ -733,7 +735,7 @@ static void l_list(const char *title, int n, const char *(*label)(int), const ch
     if (i >= n) continue;
     if (on) l_fill(0, y, 4, L_ROW_H, C_ACCENT);
     l_text(12, y + 6, 0, 2, on ? C_ACCENT : C_TEXT, bg, label(i));
-    if (value) { const char *v = value(i); if (v) l_text(L_W - 8, y + 10, 2, 1, C_MUTED, bg, v); }
+    if (value) { const char *v = value(i); if (v) l_text(L_W - 8, y + 10, 2, 1, l_vcol ? l_vcol(i) : C_MUTED, bg, v); }
   }
   // the strip between the last row and the keys: clear what the last screen left there
   int sy = L_BAR_H + L_ROWS * L_ROW_H;
@@ -741,7 +743,12 @@ static void l_list(const char *title, int n, const char *(*label)(int), const ch
   // ...and say so when the list goes on past the screen (issue #118: on the Smith build
   // Settings is the ninth row, and nothing showed there was one)
   int hy = sy + (L_KEYS_Y - sy - 10) / 2;   // centred in the strip: 6 below the rows in portrait
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: an up arrow in place of MORE ABOVE, where the text started (grey, as it was)
+  if (L.top > 0) for (int r = 0; r < 7; r++) l_fill(12 + 6 - r, hy + 1 + r, 1 + 2 * r, 1, C_MUTED);
+#else
   if (L.top > 0)          l_text(12, hy, 0, 1, C_MUTED, C_BG, "MORE ABOVE");
+#endif
 #ifdef DT_LITE_LANDSCAPE
   // Landscape: a down arrow in place of MORE BELOW, right-aligned where the text ended.
   // Drawn as rows of a filled triangle (the fonts have no arrow): 13 wide, 7 tall
@@ -774,8 +781,20 @@ static const char *l_set_label(int i) { return l_menu[LM_GEN + i]; }
 static const char *l_set_value(int i) { return l_menu_value(LM_GEN + i); }
 static const char *l_cal_value(int i) {
   static const char *const span[L_CAL_PRESETS] = {"1.5-31 MHz", "45-475 MHz", "800-1000", "940-1120"};
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: say whether a saved calibration covers the range (the same lookup
+  // Antenna Check uses to load one), after the range
+  static char b[28];
+  bool saved = dt_cal_slot_for(l_cal_ranges[i].lo, l_cal_ranges[i].hi) >= 0;
+  plot_printf(b, sizeof b, "%s   %s", span[i], saved ? "SAVED" : "NO CAL");
+  return b;
+#else
   return span[i];
+#endif
 }
+#ifdef DT_LITE_LANDSCAPE
+static pixel_t l_cal_vcol(int i) { return dt_cal_slot_for(l_cal_ranges[i].lo, l_cal_ranges[i].hi) >= 0 ? C_GOOD : C_MUTED; }
+#endif
 static const char *l_band_label(int i) { return dt_bands[i].name; }
 static const char *l_band_value(int i) { return dt_band_cal_slot(i) >= 0 ? NULL : "NO CAL"; }
 static const char *l_cal_label(int i) { return l_cal_ranges[i].name; }
@@ -1331,7 +1350,11 @@ static void l_render(void) {
     case LV_MENU:      l_list("DIPSTICK LITE", LM_MAIN_N, l_menu_label, l_menu_value); l_keys(NULL, "UP", "DOWN", "OPEN"); break;
     case LV_SETTINGS:  l_list("SETTINGS", LM_SET_N, l_set_label, l_set_value); l_keys("MENU", "UP", "DOWN", "OPEN"); break;
     case LV_BANDS:     l_list("BANDS", DT_BAND_COUNT, l_band_label, l_band_value); l_keys("MENU", "UP", "DOWN", "OPEN"); break;
+#ifdef DT_LITE_LANDSCAPE
+    case LV_CAL_SETUP: l_vcol = l_cal_vcol; l_list("CALIBRATE", L_CAL_PRESETS, l_cal_label, l_cal_value); l_vcol = NULL; l_keys("MENU", "UP", "DOWN", "START"); break;
+#else
     case LV_CAL_SETUP: l_list("CALIBRATE", L_CAL_PRESETS, l_cal_label, l_cal_value); l_keys("MENU", "UP", "DOWN", "START"); break;
+#endif
     case LV_CHECK:     l_check_screen(); break;
     case LV_TUNE:      l_tune_screen(); break;
     case LV_CHART:     l_chart_screen(); break;
