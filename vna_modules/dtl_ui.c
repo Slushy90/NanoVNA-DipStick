@@ -742,7 +742,13 @@ static void l_list(const char *title, int n, const char *(*label)(int), const ch
   // Settings is the ninth row, and nothing showed there was one)
   int hy = sy + (L_KEYS_Y - sy - 10) / 2;   // centred in the strip: 6 below the rows in portrait
   if (L.top > 0)          l_text(12, hy, 0, 1, C_MUTED, C_BG, "MORE ABOVE");
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: a down arrow in place of MORE BELOW, right-aligned where the text ended.
+  // Drawn as rows of a filled triangle (the fonts have no arrow): 13 wide, 7 tall
+  if (L.top + L_ROWS < n) for (int r = 0; r < 7; r++) l_fill(L_W - 8 - 13 + r, hy + 1 + r, 13 - 2 * r, 1, C_ACCENT);
+#else
   if (L.top + L_ROWS < n) l_text(L_W - 8, hy, 2, 1, C_ACCENT, C_BG, "MORE BELOW");
+#endif
 }
 
 static const char *l_menu_label(int i) { return l_menu[i]; }
