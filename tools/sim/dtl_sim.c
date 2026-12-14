@@ -118,7 +118,14 @@ static uint16_t last_button, operation_requested;
 static systime_t sim_now = 1000;
 static uint16_t spi_buffer[SPI_BUFFER_SIZE];
 static uint32_t scratch[8020 / 4];
-static uint8_t fb[320][240][3];   // portrait, as the panel shows it after rotation
+#ifdef DT_LITE_LANDSCAPE
+#define SIM_W 320
+#define SIM_H 240
+#else
+#define SIM_W 240
+#define SIM_H 320
+#endif
+static uint8_t fb[SIM_H][SIM_W][3];   // portrait, as the panel shows it after rotation
 
 static systime_t chVTGetSystemTimeX(void) { return sim_now; }
 static void chThdSleepMilliseconds(int ms) { sim_now += ms; }
@@ -345,7 +352,7 @@ static pixel_t foreground_color, background_color;
 #define FONT_GET_WIDTH(ch)  (8-(x6x10_bits[(ch-FONT_START_CHAR)*FONT_GET_HEIGHT]&0x7))
 static int lite_overflow;
 static void px(int x, int y, pixel_t c) {
-  if (x < 0 || y < 0 || x >= LCD_HEIGHT || y >= LCD_WIDTH) { lite_overflow++; return; }
+  if (x < 0 || y < 0 || x >= SIM_W || y >= SIM_H) { lite_overflow++; return; }
   uint16_t v = (uint16_t)((c >> 8) | (c << 8));
   fb[y][x][0] = ((v >> 11) & 31) * 255 / 31; fb[y][x][1] = ((v >> 5) & 63) * 255 / 63; fb[y][x][2] = (v & 31) * 255 / 31;
 }
@@ -388,7 +395,7 @@ static int fails, shot_n;
 static void loop_once(void) { sim_sweep(); dt_ui_draw(REDRAW_PLOT); sim_now += 300; }
 static void shot(const char *name) {
   char path[256]; snprintf(path, sizeof path, "out_lite/%02d_%s.ppm", ++shot_n, name);
-  FILE *f = fopen(path, "wb"); fprintf(f, "P6 240 320 255\n"); fwrite(fb, 1, sizeof fb, f); fclose(f);
+  FILE *f = fopen(path, "wb"); fprintf(f, "P6 %d %d 255\n", SIM_W, SIM_H); fwrite(fb, 1, sizeof fb, f); fclose(f);
   { char gn[64]; snprintf(gn, sizeof gn, "%02d_%s", shot_n, name); golden_add(gn, fb, sizeof fb); }
 }
 static void expect(const char *what, int ok) { printf("  %s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) fails++; }
@@ -397,7 +404,11 @@ static void push(void)      { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_B
 static void long_push(void) { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_DOWN_LONG; act(); }
 static void jog(int d)      { q_btn = d > 0 ? EVT_UP : EVT_DOWN; act(); }
 static void jog_hold(int d, int ms) { hold_mask = d > 0 ? BUTTON_UP : BUTTON_DOWN; hold_until = sim_now + ms; jog(d); hold_until = 0; }
+#ifdef DT_LITE_LANDSCAPE
+static void tap(int x, int y) { q_touch_x = x; q_touch_y = y; /* landscape: panel coordinates as drawn */ q_touch_phase = 1; operation_requested |= OP_TOUCH; dt_ui_input(); loop_once(); }
+#else
 static void tap(int x, int y) { q_touch_x = y; q_touch_y = LCD_HEIGHT - 1 - x; /* portrait -> landscape panel */ q_touch_phase = 1; operation_requested |= OP_TOUCH; dt_ui_input(); loop_once(); }
+#endif
 // Press the soft key with this label (by name, so a test still presses the same key when the layout changes)
 static void keyl(const char *label) {
   if (L.dirty || L.live) l_render();               // as the unit would have drawn it by now

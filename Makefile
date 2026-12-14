@@ -259,6 +259,10 @@ ifeq ($(TARGET),F303)
 else
  UDEFS = -DARM_MATH_CM0 -DVERSION=\"$(VERSION)\" 
 endif
+# DipStick Lite in landscape (320x240): make TARGET=F072 LANDSCAPE=1 (with or without SMITH=1)
+ifeq ($(LANDSCAPE),1)
+ UDEFS+= -DDT_LITE_LANDSCAPE
+endif
 # DipStick Lite with a Smith chart and no SD card support: make TARGET=F072 SMITH=1
 ifeq ($(SMITH),1)
  UDEFS+= -DDT_LITE_SMITH

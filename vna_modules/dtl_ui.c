@@ -25,12 +25,24 @@
 // Portrait: the panel is turned a quarter turn (MADCTL), so the screen is
 // LCD_HEIGHT wide and LCD_WIDTH tall. Same rotation values as the H4 build.
 void lcd_set_rotation(uint8_t r);
+#ifdef DT_LITE_LANDSCAPE
+// Landscape build (make TARGET=F072 LANDSCAPE=1): the panel's own way round,
+// LCD_WIDTH wide and LCD_HEIGHT tall. The ALT flag turns it upside down.
+#define L_ROT_PORTRAIT      0
+#define L_ROT_PORTRAIT_ALT  2
+#else
 #define L_ROT_PORTRAIT      3
 #define L_ROT_PORTRAIT_ALT  1
+#endif
+#ifdef DT_LITE_LANDSCAPE
+#define L_W        LCD_WIDTH               // 320
+#define L_H        LCD_HEIGHT              // 240
+#else
 #define L_W        LCD_HEIGHT              // 240
 #define L_H        LCD_WIDTH               // 320
+#endif
 #define L_BAR_H    18                      // title bar
-#define L_KEYS_Y   280                     // soft keys
+#define L_KEYS_Y   (L_H - 40)              // soft keys (280 portrait, 200 landscape)
 #define L_KEYS_H   (L_H - L_KEYS_Y)
 #define L_ROW_H    30                      // list rows
 #define L_ROWS     ((L_KEYS_Y - L_BAR_H) / L_ROW_H)
@@ -1585,8 +1597,13 @@ static void dt_ui_input(void) {
     if (touch_check() == EVT_TOUCH_PRESSED) {
       int lx, ly;
       touch_position(&lx, &ly);                  // landscape panel coordinates
+#ifdef DT_LITE_LANDSCAPE
+      if (L_CFG_FLAGS & L_FLAG_ROT_ALT) l_touch(LCD_WIDTH - 1 - lx, LCD_HEIGHT - 1 - ly);
+      else                              l_touch(lx, ly);
+#else
       if (L_CFG_FLAGS & L_FLAG_ROT_ALT) l_touch(ly, LCD_WIDTH - 1 - lx);
       else                              l_touch(LCD_HEIGHT - 1 - ly, lx);
+#endif
       l_touch_wait_up_or_cmd();   // (not "until RELEASED": a routine run by the tap may have seen the release already)
     }
   }
