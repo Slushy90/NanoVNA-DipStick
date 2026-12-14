@@ -1,5 +1,34 @@
 # Dude Tested and Friends firmware for the NanoVNA-H4
 
+## This fork: DipStick Lite in landscape
+
+**Unofficial fork by C0zy.** The `landscape` branch builds DipStick Lite for the
+2.8" NanoVNA-H in landscape (320 x 240) instead of portrait. It is Dude Tested's
+Lite 0.16 with only the screen layout changed: measuring, calibration and settings
+storage are untouched, and calibrations carry over from official Lite.
+
+- Build: `make TARGET=F072 SMITH=1 LANDSCAPE=1` (or without `SMITH=1` for the SD card version).
+  Without `LANDSCAPE=1` the build is the official portrait Lite.
+- Settings → Screen chooses **ports left** or **ports right**.
+- Lists read DOWN, UP, OPEN, MENU, with arrows where more rows are above or below.
+- The Calibrate list shows **SAVED** or **NO CAL** for each range.
+- Done in landscape: menus and lists, Calibrate, Antenna Check, About.
+  Still being laid out: Tune Mode, SWR chart, HF Overview, Cable Check, Coax Test
+  and the number pad.
+- Please report landscape problems on this fork, not on HamRadioDude's repo.
+
+| Menu | Antenna Check | Calibrate |
+|---|---|---|
+| ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![Calibrate list](doc/dt-lite-landscape/calibrate-list.png) |
+| **Calibration warning** | **Calibrated** | **Settings** |
+| ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Settings](doc/dt-lite-landscape/settings.png) |
+
+Screenshots from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
+The original README follows.
+
+---
+
+
 Turn a NanoVNA-H4 into an easy, handheld antenna analyzer: hold it with the
 ports on top, pick a band, read the SWR. Calibration walks you through it with
 an arrow pointing at the right connector.
