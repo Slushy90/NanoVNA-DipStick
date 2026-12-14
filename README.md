@@ -12,16 +12,21 @@ storage are untouched, and calibrations carry over from official Lite.
 - Settings → Screen chooses **ports left** or **ports right**.
 - Lists read DOWN, UP, OPEN, MENU, with arrows where more rows are above or below.
 - The Calibrate list shows **SAVED** or **NO CAL** for each range.
-- Done in landscape: menus and lists, Calibrate, Antenna Check, About.
-  Still being laid out: Tune Mode, SWR chart, HF Overview, Cable Check, Coax Test
-  and the number pad.
+- Settings → Bands: **all**, or **mine** (HF, 6m, 2m, 70cm and Marine in the band
+  list and on BAND- / BAND+, and only HF ALL and VHF/UHF to calibrate).
+- About links this fork beside the original.
+- Done in landscape: menus and lists, Calibrate, Antenna Check, Tune Mode, About.
+  Still being laid out: SWR chart, HF Overview, Cable Check, Coax Test and the
+  number pad.
 - Please report landscape problems on this fork, not on HamRadioDude's repo.
 
 | Menu | Antenna Check | Calibrate |
 |---|---|---|
 | ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![Calibrate list](doc/dt-lite-landscape/calibrate-list.png) |
-| **Calibration warning** | **Calibrated** | **Settings** |
-| ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Settings](doc/dt-lite-landscape/settings.png) |
+| **Calibration warning** | **Calibrated** | **Tune Mode** |
+| ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Tune Mode](doc/dt-lite-landscape/tune.png) |
+| **Settings** | **Bands: mine** | |
+| ![Settings](doc/dt-lite-landscape/settings.png) | ![Bands mine](doc/dt-lite-landscape/bands-mine.png) | |
 
 Screenshots from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
 The original README follows.
