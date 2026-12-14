@@ -1228,27 +1228,34 @@ static void l_coax_screen(void) {
 
 static void l_cal_step_screen(void) {
   char b[40];
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: the instructions on the left, the OPEN / SHORT / LOAD list on the
+  // right half, and the warning across the full width underneath both
+  const int part_y = 60, how_y = 106, list_x = 196, list_y = 28, val_x = L_W - 8, warn_y = 146;
+#else
+  const int part_y = 66, how_y = 112, list_x = 16, list_y = 148, val_x = L_W - 16, warn_y = 232;
+#endif
   l_title("CALIBRATE", l_cal_ranges[L.cal_range].name);
   l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
   plot_printf(b, sizeof b, "Step %d of 3", L.cal_step + 1);
   l_text(8, 26, 0, 1, C_MUTED, C_BG, b);
   l_text(8, 46, 0, 1, C_TEXT, C_BG, "Attach the");
-  l_text(8, 66, 0, 4, C_ACCENT, C_BG, l_cal_part[L.cal_step]);
-  l_lines(8, 112, 1, C_MUTED, 12, "On PORT 1 (CH0), finger-tight,\nthen MEASURE.");
+  l_text(8, part_y, 0, 4, C_ACCENT, C_BG, l_cal_part[L.cal_step]);
+  l_lines(8, how_y, 1, C_MUTED, 12, "On PORT 1 (CH0), finger-tight,\nthen MEASURE.");
   for (int i = 0; i < 3; i++) {
-    int y = 148 + i * 26;
+    int y = list_y + i * 26;
     pixel_t c = i < L.cal_step ? C_GOOD : i == L.cal_step ? C_ACCENT : C_MUTED;
-    l_text(16, y, 0, 2, c, C_BG, l_cal_part[i]);
-    l_text(L_W - 16, y + 4, 2, 1, c, C_BG, i < L.cal_step ? "done" : i == L.cal_step ? "now" : "");
+    l_text(list_x, y, 0, 2, c, C_BG, l_cal_part[i]);
+    l_text(val_x, y + 4, 2, 1, c, C_BG, i < L.cal_step ? "done" : i == L.cal_step ? "now" : "");
   }
   if (L.cal_warn) {
     static const char *const looks[5] = {"", "an OPEN", "a SHORT", "a LOAD", "a LOAD"};
     if (L.cal_warn == 4) {
-      l_lines(8, 232, 1, C_WARN, 12, L.cal_step == 2 ? "OPEN and LOAD read alike:\nredo OPEN." : "The OPEN step read a LOAD:\nredo OPEN.");
+      l_lines(8, warn_y, 1, C_WARN, 12, L.cal_step == 2 ? "OPEN and LOAD read alike:\nredo OPEN." : "The OPEN step read a LOAD:\nredo OPEN.");
     } else {
       plot_printf(b, sizeof b, "That reads like %s.", looks[L.cal_warn]);
-      l_text(8, 232, 0, 1, C_WARN, C_BG, b);
-      l_text(8, 244, 0, 1, C_WARN, C_BG, "Check the part.");
+      l_text(8, warn_y, 0, 1, C_WARN, C_BG, b);
+      l_text(8, warn_y + 12, 0, 1, C_WARN, C_BG, "Check the part.");
     }
     l_keys("BACK", "IGNORE", NULL, L.cal_warn == 4 ? "REDO" : "MEASURE");
   } else l_keys("BACK", NULL, NULL, "MEASURE");
