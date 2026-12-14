@@ -44,7 +44,11 @@ void lcd_set_rotation(uint8_t r);
 #define L_BAR_H    18                      // title bar
 #define L_KEYS_Y   (L_H - 40)              // soft keys (280 portrait, 200 landscape)
 #define L_KEYS_H   (L_H - L_KEYS_Y)
+#ifdef DT_LITE_LANDSCAPE
+#define L_ROW_H    28                      // list rows: 6 fit, with a strip for MORE BELOW
+#else
 #define L_ROW_H    30                      // list rows
+#endif
 #define L_ROWS     ((L_KEYS_Y - L_BAR_H) / L_ROW_H)
 
 // Colours (RGB565)
@@ -725,8 +729,9 @@ static void l_list(const char *title, int n, const char *(*label)(int), const ch
   l_fill(0, sy, L_W, L_KEYS_Y - sy, C_BG);
   // ...and say so when the list goes on past the screen (issue #118: on the Smith build
   // Settings is the ninth row, and nothing showed there was one)
-  if (L.top > 0)          l_text(12, sy + 6, 0, 1, C_MUTED, C_BG, "MORE ABOVE");
-  if (L.top + L_ROWS < n) l_text(L_W - 8, sy + 6, 2, 1, C_ACCENT, C_BG, "MORE BELOW");
+  int hy = sy + (L_KEYS_Y - sy - 10) / 2;   // centred in the strip: 6 below the rows in portrait
+  if (L.top > 0)          l_text(12, hy, 0, 1, C_MUTED, C_BG, "MORE ABOVE");
+  if (L.top + L_ROWS < n) l_text(L_W - 8, hy, 2, 1, C_ACCENT, C_BG, "MORE BELOW");
 }
 
 static const char *l_menu_label(int i) { return l_menu[i]; }
