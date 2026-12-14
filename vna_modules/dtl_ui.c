@@ -358,8 +358,19 @@ static void l_title(const char *t, const char *right) {
 #endif
 // The four soft keys. The first is the way out (MENU to the main menu, BACK one step back); the
 // last is the screen's main action and is drawn in the accent colour, unless main is false.
+// Landscape: on lists the DOWN key sits left of UP. Only where the keys read UP and DOWN,
+// so BAND- / BAND+ and - / + keep their order. Drawing and touch both go through l_key_slot.
+static bool l_ud_swap;
+static int l_key_slot(int pos) {
+  int i = (pos + 1) & 3;
+  if (l_ud_swap && (i == 1 || i == 2)) i = 3 - i;
+  return i;
+}
 static void l_keys5(const char *a, const char *b, const char *c, const char *d, bool main) {
   const char *k[4] = {a, b, c, d};
+#ifdef DT_LITE_LANDSCAPE
+  l_ud_swap = b && c && !strcmp(b, "UP") && !strcmp(c, "DOWN");
+#endif
   L_KEYS_HOOK(k);
   if (l_live) return;
   int w = L_W / 4;
@@ -367,7 +378,7 @@ static void l_keys5(const char *a, const char *b, const char *c, const char *d, 
   // The way out (a) is drawn last, at the bottom right, as on the H4 from DT-1.16; the main
   // action (d) sits just left of it. Callers still list the way out first and the main action last.
   for (int pos = 0; pos < 4; pos++) {
-    int i = (pos + 1) & 3;
+    int i = l_key_slot(pos);
     if (!k[i]) continue;
     bool acc = main && i == 3;
     l_fill(pos * w + 2, L_KEYS_Y + 3, w - 4, L_KEYS_H - 5, acc ? C_ACCENT : C_KEY);
@@ -1532,7 +1543,7 @@ static void l_key(int k) {
 }
 
 static void l_touch(int x, int y) {
-  if (y >= L_KEYS_Y) { l_key((x * 4 / L_W + 1) & 3); return; }   // screen position to key (see l_keys5)
+  if (y >= L_KEYS_Y) { l_key(l_key_slot(x * 4 / L_W)); return; }   // screen position to key (see l_keys5)
   int n = l_list_len();
   if (n && y >= L_BAR_H) {
     // only the rows on screen: under the last one, above the keys, is not a row

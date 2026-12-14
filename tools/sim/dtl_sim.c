@@ -412,7 +412,7 @@ static void tap(int x, int y) { q_touch_x = y; q_touch_y = LCD_HEIGHT - 1 - x; /
 // Press the soft key with this label (by name, so a test still presses the same key when the layout changes)
 static void keyl(const char *label) {
   if (L.dirty || L.live) l_render();               // as the unit would have drawn it by now
-  for (int i = 0; i < 4; i++) if (sim_keys[i] && !strcmp(sim_keys[i], label)) { tap(((i + 3) & 3) * 60 + 30, 300); return; }   // the way out is drawn at the right
+  for (int pos = 0; pos < 4; pos++) { int i = l_key_slot(pos); if (sim_keys[i] && !strcmp(sim_keys[i], label)) { tap(pos * (L_W / 4) + L_W / 8, L_KEYS_Y + L_KEYS_H / 2); return; } }   // where l_keys5 drew it
   printf("  FAIL no key \"%s\" on view %d\n", label, L.view); fails++;
 }
 #define SX(e) ((e) - LM_GEN)   // a Settings entry's row in the Settings list
@@ -1010,6 +1010,16 @@ int main(int argc, char **argv) {
     cab_end = 1; L.cx_step = 0;
     attached = PART_ANTENNA; l_go(LV_MENU, 0);
   }
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: DOWN is the first key, UP the second, and each does what it says
+    L.view = LV_SETTINGS; L.sel = 2; L.top = 0; L.dirty = true; l_render();
+    expect("landscape: DOWN drawn left of UP", l_key_slot(0) == 2 && l_key_slot(1) == 1);
+    keyl("DOWN"); int after_down = L.sel; keyl("UP");
+    expect("landscape: DOWN moves down, UP moves up", after_down > 2 && L.sel < after_down);
+    L.view = LV_CHECK; L.dirty = true; l_render();
+    expect("landscape: BAND- / BAND+ keep their order", l_key_slot(0) == 1 && l_key_slot(1) == 2);
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;
