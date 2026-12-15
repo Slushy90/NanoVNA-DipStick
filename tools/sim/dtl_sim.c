@@ -416,7 +416,7 @@ static void keyl(const char *label) {
   printf("  FAIL no key \"%s\" on view %d\n", label, L.view); fails++;
 }
 #define SX(e) ((e) - LM_GEN)   // a Settings entry's row in the Settings list
-static uint8_t fb_live[320][240][3];
+static uint8_t fb_live[SIM_H][SIM_W][3];   // same shape as fb (landscape: 240 rows of 320)
 // A sweep redraws in place: no large clear, and the result must be exactly what
 // a full redraw draws (nothing of the old values left behind)
 static void live_check(const char *name) {
@@ -593,7 +593,14 @@ int main(int argc, char **argv) {
   jog(1); live_check("smith, marker moved");
   // A reading that only shakes (a pixel or two) must not redraw the trace at all
   { memcpy(fb_live, fb, sizeof fb); res[0].rr = 50.6; loop_once(); res[0].rr = 49.5; loop_once();
+#ifdef DT_LITE_LANDSCAPE
+    // landscape: the chart is the right-hand part, the readouts (which do change) are on its left
+    bool same = true;
+    for (int y = L_BAR_H; y < L_KEYS_Y; y++) if (memcmp(fb_live[y][L_SM_X0], fb[y][L_SM_X0], 3 * (SIM_W - L_SM_X0))) same = false;
+    expect("smith: a steady trace is left alone", same);
+#else
     expect("smith: a steady trace is left alone", memcmp(fb_live[70], fb[70], sizeof fb[0] * 192) == 0);
+#endif
     res[0].rr = 50; loop_once(); }
   attached = PART_LOAD; loop_once(); loop_once(); screen("smith_load");
   attached = PART_OPEN; loop_once(); loop_once(); screen("smith_open");

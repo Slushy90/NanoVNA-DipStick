@@ -994,7 +994,11 @@ static void l_tune_screen(void) {
 static void l_chart_screen(void) {
   char b[40];
   l_title("SWR CHART", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
+#ifdef DT_LITE_LANDSCAPE
+  int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = L_KEYS_Y - 6 - gy, n = sweep_points;   // down to just above the keys
+#else
   int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = 220, n = sweep_points;
+#endif
   int16_t grid[4]; pixel_t gcol[4];
   for (int k = 1; k <= 4; k++) {                               // 1 to 4 : 1
     grid[k - 1] = gy + gh - 1 - (k - 1) * (gh - 1) / 3;
@@ -1022,9 +1026,17 @@ static void l_chart_screen(void) {
 
 #ifdef DT_LITE_SMITH
 // One point of a circle outline, drawn only where it falls inside the chart
+#ifdef DT_LITE_LANDSCAPE
+// Landscape: the chart in the right half, as big as fits between the title bar and the keys;
+// the readouts go in a column on the left
+#define L_SM_R  86
+#define L_SM_CX (L_W - 8 - L_SM_R)
+#define L_SM_CY (L_BAR_H + 2 + L_SM_R)
+#else
 #define L_SM_CX (L_W / 2)
 #define L_SM_CY 166
 #define L_SM_R  100
+#endif
 static int16_t l_sm_box[4];                       // grid dots are drawn only inside this box (x0, y0, x1, y1)
 static void l_sm_dot(int x, int y, pixel_t c) {
   int dx = x - L_SM_CX, dy = y - L_SM_CY;
@@ -1129,20 +1141,30 @@ static void l_smith_screen(void) {
     l_fill(L_SM_X0 + l_sm_old[L.marker][0] - 2, L_SM_Y0 + l_sm_old[L.marker][1] - 2, 5, 5, C_TEXT);  // the marker
     float re = measured[0][L.marker][0], im = measured[0][L.marker][1];
     float d = (1.0f - re) * (1.0f - re) + im * im, v = dt_swr_point(L.marker);
+#ifdef DT_LITE_LANDSCAPE
+    // Landscape: frequency, SWR, impedance and its sign down the left, beside the chart
+    const int sx_ = 8, sw_ = L_SM_CX - L_SM_R - 16, sf_y = L_BAR_H + 6, ss_y = L_BAR_H + 24, sz_y = L_BAR_H + 52, sk_y = L_BAR_H + 66, sk_x = 8, sk_a = 0;
+#else
+    const int sx_ = L_W - 8, sw_ = 120, sf_y = L_BAR_H + 6, ss_y = L_BAR_H + 4, sz_y = L_BAR_H + 26, sk_y = L_BAR_H + 26, sk_x = L_W - 8, sk_a = 2;
+#endif
     plot_printf(b, sizeof b, "%.3f MHz", ARG_F((float)getFrequency(L.marker) / 1e6f));
-    l_textf(8, L_BAR_H + 6, 0, 1, C_TEXT, C_BG, 100, b);
+    l_textf(8, sf_y, 0, 1, C_TEXT, C_BG, 100, b);
     if (v < 10.0f) plot_printf(b, sizeof b, "SWR %.2f", ARG_F(v)); else strcpy(b, "SWR HIGH");
-    l_textf(L_W - 8, L_BAR_H + 4, 2, 2, v < 10.0f ? l_swr_color(v) : C_BAD, C_BG, 120, b);
+    l_textf(sx_, ss_y, sx_ == 8 ? 0 : 2, 2, v < 10.0f ? l_swr_color(v) : C_BAD, C_BG, sw_, b);
     if (d > 1e-6f) {
       float r = 50.0f * (1.0f - re * re - im * im) / d, x = 100.0f * im / d;
       plot_printf(b, sizeof b, "%.1f %c j%.1f ohm", ARG_F(r), x < 0 ? '-' : '+', ARG_F(x < 0 ? -x : x));
-      l_textf(8, L_BAR_H + 26, 0, 1, C_TEXT, C_BG, 140, b);
-      l_textf(L_W - 8, L_BAR_H + 26, 2, 1, C_MUTED, C_BG, 80, x < 0 ? "capacitive" : "inductive");
+      l_textf(8, sz_y, 0, 1, C_TEXT, C_BG, sx_ == 8 ? sw_ : 140, b);   // landscape: stop short of the chart's rim
+      l_textf(sk_x, sk_y, sk_a, 1, C_MUTED, C_BG, 80, x < 0 ? "capacitive" : "inductive");
     } else {                                                                 // a perfect open: no impedance to show
-      l_textf(8, L_BAR_H + 26, 0, 1, C_TEXT, C_BG, 140, "");
-      l_textf(L_W - 8, L_BAR_H + 26, 2, 1, C_MUTED, C_BG, 80, "");
+      l_textf(8, sz_y, 0, 1, C_TEXT, C_BG, sx_ == 8 ? sw_ : 140, "");
+      l_textf(sk_x, sk_y, sk_a, 1, C_MUTED, C_BG, 80, "");
     }
+#ifdef DT_LITE_LANDSCAPE
+  } else if (l_live) l_fill(0, L_BAR_H, L_SM_CX - L_SM_R - 4, 62, C_BG);
+#else
   } else if (l_live) l_fill(0, L_BAR_H, L_W, 44, C_BG);
+#endif
   l_keys("MENU", "BAND-", "BAND+", "BANDS");
 }
 #endif
