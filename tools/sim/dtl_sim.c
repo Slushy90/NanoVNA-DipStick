@@ -1045,6 +1045,12 @@ int main(int argc, char **argv) {
     screen("tune_live_landscape");
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: a leftover 75 ohm bit (from the old Bands: mine) is cleared at power-on
+    L_CFG_FLAGS |= DT_FLAG_Z75; expect("75 ohm bit set reads against 75", dt_port_z() == 75.0f);
+    dt_ui_start(); expect("landscape: power-on clears the leftover 75 ohm bit", !(L_CFG_FLAGS & DT_FLAG_Z75) && dt_port_z() == 50.0f);
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

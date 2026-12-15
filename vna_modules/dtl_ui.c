@@ -1771,6 +1771,12 @@ void dt_ui_enter(void) {
 }
 
 void dt_ui_start(void) {
+#ifdef DT_LITE_LANDSCAPE
+  // Test builds 12-15 kept "Bands: mine" in FLAGS bit 0x10, which is the shared 75 ohm
+  // reference bit (DT_FLAG_Z75, set only by the H4's Settings -> Reference). Lite has no
+  // 75 ohm setting, so here the bit can only be that leftover: clear it once and save
+  if (L_CFG_FLAGS & DT_FLAG_Z75) { L_CFG_FLAGS &= ~DT_FLAG_Z75; config_save(); }
+#endif
   dt_itu_apply(l_itu_load());
   dt_ui_enter();
   int b = (int)(L_CFG_BAND & 0x1F) - 1;
