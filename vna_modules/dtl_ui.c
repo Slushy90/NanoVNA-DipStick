@@ -19,7 +19,6 @@
 #define L_FLAG_JOG_REV 0x02                // jog direction reversed
 #define L_FLAG_ITU0    0x04                // ITU region bit 0 (shared with H4)
 #define L_FLAG_METRES  0x20
-#define L_FLAG_MYBANDS 0x10                // landscape build: Bands "mine" (free on Lite and on the H4)
 #define L_BAND_ITU1    0x80
 #define L_BAND_PWR_MENU 0x20               // power on to the menu, not the last band (free on Lite: the H4 keeps custom VF bits here)
 
@@ -77,19 +76,11 @@ enum { LV_MENU, LV_CHECK, LV_BANDS, LV_TUNE, LV_CHART, LV_CABLE, LV_COAX, LV_CAL
 #endif
 // One table for both lists: the main menu is the entries up to Settings, and
 // the Settings list is the ones after it (LM_GEN on), as on the H4 (issue #97)
-#ifdef DT_LITE_LANDSCAPE
-#define LM_BSET_E LM_BSET,
-#define LM_BSET_S "Bands",
-#else
-#define LM_BSET (-1)
-#define LM_BSET_E
-#define LM_BSET_S
-#endif
-enum { LM_CHECK, LM_TUNE, LM_CHART, LM_SMITH_E LM_HF, LM_CABLE, LM_COAX, LM_CAL, LM_SET, LM_GEN, LM_ROT, LM_JOG, LM_PWR, LM_ITU, LM_BSET_E LM_LINK, LM_TOUCH, LM_DFU, LM_ABOUT, LM_COUNT };
+enum { LM_CHECK, LM_TUNE, LM_CHART, LM_SMITH_E LM_HF, LM_CABLE, LM_COAX, LM_CAL, LM_SET, LM_GEN, LM_ROT, LM_JOG, LM_PWR, LM_ITU, LM_LINK, LM_TOUCH, LM_DFU, LM_ABOUT, LM_COUNT };
 #define LM_MAIN_N  LM_GEN                  // entries on the main menu
 #define LM_SET_N   (LM_COUNT - LM_GEN)     // entries under Settings
 static const char *const l_menu[LM_COUNT] = {
-  "Antenna Check", "Tune Mode", "SWR Chart", LM_SMITH_S "HF Overview", "Cable Check", "Coax Test", "Calibrate", "Settings", "Generator", "Screen", "Jog", "Power on", "ITU region", LM_BSET_S "PC link", "Touch cal", "Firmware", "About"
+  "Antenna Check", "Tune Mode", "SWR Chart", LM_SMITH_S "HF Overview", "Cable Check", "Coax Test", "Calibrate", "Settings", "Generator", "Screen", "Jog", "Power on", "ITU region", "PC link", "Touch cal", "Firmware", "About"
 };
 
 // ITU region, coded as on the H4: 0 or 1 = Region 2, 2 = Region 1, 3 = Region 3
@@ -420,24 +411,6 @@ static void l_go(uint8_t v, uint8_t sel) {
   L.view = v; L.sel = sel; L.top = sel - sel % L_ROWS; L.dirty = true; L.about_taps = 0; L.dfu_armed = 0;
 }
 
-// Bands "all" or "mine" (Settings). Mine: HF, 6m, 2m, 70cm and Marine in the Bands
-// list and on BAND- / BAND+, and only HF ALL and VHF/UHF on the Calibrate list.
-// Nothing is removed: the band numbers (saved results, power-on band) stay as they are.
-#ifdef DT_LITE_LANDSCAPE
-static bool l_mine(void) { return (L_CFG_FLAGS & L_FLAG_MYBANDS) != 0; }
-static bool l_band_shown(int b) { return !l_mine() || b <= 11 || b == 13 || b == 21; }   // 0-9 HF, 10 6m, 11 2m, 13 70cm, 21 Marine
-#else
-static bool l_band_shown(int b) { (void)b; return true; }
-#endif
-static int l_band_n(void) { int n = 0; for (int b = 0; b < DT_BAND_COUNT; b++) n += l_band_shown(b); return n; }
-static int l_row_band(int r) { for (int b = 0; b < DT_BAND_COUNT; b++) if (l_band_shown(b) && r-- == 0) return b; return 0; }
-static int l_band_row(int b) { int r = 0; for (int i = 0; i < b && i < DT_BAND_COUNT; i++) r += l_band_shown(i); return r; }
-#ifdef DT_LITE_LANDSCAPE
-#define L_CAL_N (l_mine() ? 2 : L_CAL_PRESETS)
-#else
-#define L_CAL_N L_CAL_PRESETS
-#endif
-
 static void l_open_band(int b) {
   dt_enter();
   dt_select_band(b);
@@ -450,12 +423,9 @@ static void l_open_band(int b) {
 }
 
 static void l_band_step(int dir) {
-  int b = dt_band;
-  do {                                          // the next band shown (all are, unless Bands is "mine")
-    b += dir;
-    if (b < 0) b = DT_BAND_COUNT - 1;
-    if (b >= DT_BAND_COUNT) b = 0;
-  } while (!l_band_shown(b) && b != dt_band);
+  int b = dt_band + dir;
+  if (b < 0) b = DT_BAND_COUNT - 1;
+  if (b >= DT_BAND_COUNT) b = 0;
   l_open_band(b);
   L.dirty = true;
 }
@@ -802,9 +772,6 @@ static const char *l_menu_value(int i) {
 #endif
   if (i == LM_JOG) return (L_CFG_FLAGS & L_FLAG_JOG_REV) ? "reversed" : "normal";
   if (i == LM_PWR) return (L_CFG_BAND & L_BAND_PWR_MENU) ? "menu" : "last band";
-#ifdef DT_LITE_LANDSCAPE
-  if (i == LM_BSET) return l_mine() ? "mine" : "all";
-#endif
   if (i == LM_ITU) return dt_itu_name(dt_itu);
   if (i == LM_LINK) return VNA_MODE(VNA_MODE_CONNECTION) ? "serial port" : "USB";
   if (i == LM_DFU) return L.dfu_armed ? "press again" : "DFU mode";
@@ -828,8 +795,8 @@ static const char *l_cal_value(int i) {
 #ifdef DT_LITE_LANDSCAPE
 static pixel_t l_cal_vcol(int i) { return dt_cal_slot_for(l_cal_ranges[i].lo, l_cal_ranges[i].hi) >= 0 ? C_GOOD : C_MUTED; }
 #endif
-static const char *l_band_label(int i) { return dt_bands[l_row_band(i)].name; }
-static const char *l_band_value(int i) { return dt_band_cal_slot(l_row_band(i)) >= 0 ? NULL : "NO CAL"; }
+static const char *l_band_label(int i) { return dt_bands[i].name; }
+static const char *l_band_value(int i) { return dt_band_cal_slot(i) >= 0 ? NULL : "NO CAL"; }
 static const char *l_cal_label(int i) { return l_cal_ranges[i].name; }
 
 // SWR value colour: green to 1.5, yellow to 2, red above
@@ -1435,9 +1402,9 @@ static void l_render(void) {
   switch (L.view) {
     case LV_MENU:      l_list("DIPSTICK LITE", LM_MAIN_N, l_menu_label, l_menu_value); l_keys(NULL, "UP", "DOWN", "OPEN"); break;
     case LV_SETTINGS:  l_list("SETTINGS", LM_SET_N, l_set_label, l_set_value); l_keys("MENU", "UP", "DOWN", "OPEN"); break;
-    case LV_BANDS:     l_list("BANDS", l_band_n(), l_band_label, l_band_value); l_keys("MENU", "UP", "DOWN", "OPEN"); break;
+    case LV_BANDS:     l_list("BANDS", DT_BAND_COUNT, l_band_label, l_band_value); l_keys("MENU", "UP", "DOWN", "OPEN"); break;
 #ifdef DT_LITE_LANDSCAPE
-    case LV_CAL_SETUP: l_vcol = l_cal_vcol; l_list("CALIBRATE", L_CAL_N, l_cal_label, l_cal_value); l_vcol = NULL; l_keys("MENU", "UP", "DOWN", "START"); break;
+    case LV_CAL_SETUP: l_vcol = l_cal_vcol; l_list("CALIBRATE", L_CAL_PRESETS, l_cal_label, l_cal_value); l_vcol = NULL; l_keys("MENU", "UP", "DOWN", "START"); break;
 #else
     case LV_CAL_SETUP: l_list("CALIBRATE", L_CAL_PRESETS, l_cal_label, l_cal_value); l_keys("MENU", "UP", "DOWN", "START"); break;
 #endif
@@ -1461,11 +1428,11 @@ static void l_render(void) {
 // Input: jog (up/down/push, long push = back), soft keys and taps
 //------------------------------------------------------------------------------
 static int l_list_len(void) {
-  return L.view == LV_MENU ? LM_MAIN_N : L.view == LV_SETTINGS ? LM_SET_N : L.view == LV_BANDS ? l_band_n() : L.view == LV_CAL_SETUP ? L_CAL_N : 0;
+  return L.view == LV_MENU ? LM_MAIN_N : L.view == LV_SETTINGS ? LM_SET_N : L.view == LV_BANDS ? DT_BAND_COUNT : L.view == LV_CAL_SETUP ? L_CAL_PRESETS : 0;
 }
 
 static void l_open_check(void) {
-  if (dt_band < 0) { l_go(LV_BANDS, l_band_row(5)); return; }
+  if (dt_band < 0) { l_go(LV_BANDS, 5); return; }
   l_open_band(dt_band);
   l_go(LV_CHECK, 0);
 }
@@ -1505,9 +1472,9 @@ static void l_select(void) {
       switch (L.view == LV_SETTINGS ? LM_GEN + L.sel : L.sel) {
         case LM_CHECK: l_open_check(); break;
         case LM_TUNE:  l_tune_open(); break;
-        case LM_CHART: if (dt_band < 0) { l_go(LV_BANDS, l_band_row(5)); break; } l_open_band(dt_band); l_go(LV_CHART, 0); break;
+        case LM_CHART: if (dt_band < 0) { l_go(LV_BANDS, 5); break; } l_open_band(dt_band); l_go(LV_CHART, 0); break;
 #ifdef DT_LITE_SMITH
-        case LM_SMITH: if (dt_band < 0) { l_go(LV_BANDS, l_band_row(5)); break; } l_open_band(dt_band); l_go(LV_SMITH, 0); break;
+        case LM_SMITH: if (dt_band < 0) { l_go(LV_BANDS, 5); break; } l_open_band(dt_band); l_go(LV_SMITH, 0); break;
 #endif
         case LM_HF:    l_hf_open(); break;
         case LM_CABLE: L.saved_coax = L_CFG_COAX; L.cab_done = 0; l_go(LV_CABLE, 0); break;
@@ -1517,9 +1484,6 @@ static void l_select(void) {
         case LM_GEN:   config._band_mode = (config._band_mode + 1) % 3; si5351_set_band_mode(config._band_mode); config_save(); L.dirty = true; break;
         case LM_ROT:   L_CFG_FLAGS ^= L_FLAG_ROT_ALT; config_save(); l_rotate(); L.dirty = true; break;
         case LM_JOG:   L_CFG_FLAGS ^= L_FLAG_JOG_REV; config_save(); L.dirty = true; break;
-#ifdef DT_LITE_LANDSCAPE
-        case LM_BSET:  L_CFG_FLAGS ^= L_FLAG_MYBANDS; config_save(); L.dirty = true; break;
-#endif
         case LM_PWR:   L_CFG_BAND ^= L_BAND_PWR_MENU; config_save(); L.dirty = true; break;
         case LM_ITU: {
           int r = dt_itu >= DT_ITU_R3 ? DT_ITU_R1 : dt_itu + 1;
@@ -1548,7 +1512,7 @@ static void l_select(void) {
         case LM_ABOUT: l_go(LV_ABOUT, 0); break;
       }
       break;
-    case LV_BANDS: l_open_band(l_row_band(L.sel)); l_go(LV_CHECK, 0); break;
+    case LV_BANDS: l_open_band(L.sel); l_go(LV_CHECK, 0); break;
     case LV_CAL_SETUP: l_cal_begin(L.sel); break;
     case LV_CAL_STEP:
       if (L.cal_warn == 4) { L.cal_step = 0; L.cal_warn = 0; L.dirty = true; }
@@ -1623,7 +1587,7 @@ static void l_key(int k) {
       if (k == 0) l_back();
       if (k == 1) l_band_step(-1);
       if (k == 2) l_band_step(1);
-      if (k == 3) { if (L.view == LV_CHECK && !l_cal_ok()) l_go(LV_CAL_SETUP, 0); else l_go(LV_BANDS, l_band_row(dt_band >= 0 ? dt_band : 0)); }
+      if (k == 3) { if (L.view == LV_CHECK && !l_cal_ok()) l_go(LV_CAL_SETUP, 0); else l_go(LV_BANDS, dt_band >= 0 ? dt_band : 0); }
       break;
     case LV_TUNE:                                   // MENU, STEP, -, +
       if (k == 0) l_back();

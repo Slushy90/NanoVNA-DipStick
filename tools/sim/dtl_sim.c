@@ -1045,24 +1045,6 @@ int main(int argc, char **argv) {
     screen("tune_live_landscape");
   }
 #endif
-#ifdef DT_LITE_LANDSCAPE
-  { // landscape: Settings -> Bands "mine"
-    L.view = LV_SETTINGS; L.sel = SX(LM_BSET); L.top = 0; L.dirty = true; l_render();
-    expect("landscape: Bands starts as all", strcmp(l_set_value(SX(LM_BSET)), "all") == 0 && l_band_n() == DT_BAND_COUNT);
-    push(); expect("landscape: push sets Bands to mine", strcmp(l_set_value(SX(LM_BSET)), "mine") == 0);
-    screen("settings_bands_mine");
-    printf("  bands shown: %d\n", l_band_n());
-    expect("landscape: mine shows HF, 6m, 2m, 70cm, Marine (14 bands)", l_band_n() == 14);
-    l_go(LV_BANDS, 0); l_render(); screen("bands_mine");
-    l_open_band(11); L.view = LV_CHECK; l_band_step(1); expect("landscape: BAND+ from 2m skips 1.25m to 70cm", dt_band == 13);
-    l_band_step(1); expect("landscape: BAND+ from 70cm goes to Marine", dt_band == 21);
-    l_band_step(1); expect("landscape: BAND+ from Marine wraps to 160m", dt_band == 0);
-    l_band_step(-1); expect("landscape: BAND- from 160m wraps to Marine", dt_band == 21);
-    l_go(LV_BANDS, l_band_row(21)); l_render(); push(); expect("landscape: OPEN on the Marine row opens Marine", L.view == LV_CHECK && dt_band == 21);
-    l_go(LV_CAL_SETUP, 0); l_render(); expect("landscape: Calibrate list shows 2 ranges", l_list_len() == 2); screen("cal_setup_mine");
-    L_CFG_FLAGS &= ~L_FLAG_MYBANDS; expect("landscape: back to all", l_band_n() == DT_BAND_COUNT && l_list_len() == L_CAL_PRESETS);
-  }
-#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;
