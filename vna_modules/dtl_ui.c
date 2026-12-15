@@ -1180,7 +1180,14 @@ static void l_hf_screen(void) {
     return;
   }
   // SWR 1 to 4 over 1.5-31 MHz, the same chart geometry as SWR Chart (taps too)
+#ifdef DT_LITE_LANDSCAPE
+  // Landscape: a shorter chart, and the band table across the width in two rows of five
+  // above the keys (at y=198 down it ran off the bottom and wrapped onto the title bar)
+  const int tab_y = L_KEYS_Y - 26;
+  int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = tab_y - 22 - gy, n = sweep_points;
+#else
   int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = 120, n = sweep_points;
+#endif
   int16_t grid[4]; pixel_t gcol[4];
   for (int k = 1; k <= 4; k++) {
     grid[k - 1] = gy + gh - 1 - (k - 1) * (gh - 1) / 3;
@@ -1211,11 +1218,19 @@ static void l_hf_screen(void) {
   l_textf(L_W - 8, L_BAR_H + 4, 2, 2, v < 10.0f ? l_swr_color(v) : C_BAD, C_BG, 120, b);
   // Best SWR in each band, two columns of five
   for (int k = 0; k < L_HF_BANDS; k++) {
-    int x = k < 5 ? 8 : 124, y = 198 + (k % 5) * 16;
+#ifdef DT_LITE_LANDSCAPE
+    int x = 6 + (k % 5) * 61, y = tab_y + (k / 5) * 13, vx = x + 54, vw = 22;   // name left, SWR right (HIGH as HI: five across)
+#else
+    int x = k < 5 ? 8 : 124, y = 198 + (k % 5) * 16, vx = x + 104, vw = 50;
+#endif
     float s = l_hf_best(k);
     l_text(x, y, 0, 1, C_MUTED, C_BG, dt_bands[k].name);   // every time: the first full redraw has no sweep yet
+#ifdef DT_LITE_LANDSCAPE
+    if (s < 10.0f) plot_printf(b, sizeof b, "%.1f", ARG_F(s)); else strcpy(b, "HI");
+#else
     if (s < 10.0f) plot_printf(b, sizeof b, "%.1f", ARG_F(s)); else strcpy(b, "HIGH");
-    l_textf(x + 104, y, 2, 1, s < 10.0f ? l_swr_color(s) : C_BAD, C_BG, 50, b);
+#endif
+    l_textf(vx, y, 2, 1, s < 10.0f ? l_swr_color(s) : C_BAD, C_BG, vw, b);
   }
   l_keys("MENU", NULL, NULL, "CHECK");
 }
@@ -1700,7 +1715,11 @@ static void l_touch(int x, int y) {
   if (L.view == LV_COAX && L.cx_step == 0 && y >= 108 && y < 136) {   // tap STEP: 0.1, 1, 10
     L.cx_lstep = (L.cx_lstep + 1) % 3; L.live = true; return;
   }
-  if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < 180)) && y > L_BAR_H) {   // HF: the chart, not the band table          // tap the chart: move the marker there
+#ifdef DT_LITE_LANDSCAPE
+  if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < L_KEYS_Y - 28)) && y > L_BAR_H) {   // HF: not the band table
+#else
+  if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < 180)) && y > L_BAR_H) {
+#endif   // HF: the chart, not the band table          // tap the chart: move the marker there
     if (x >= L_CHART_X && x < L_CHART_X + L_CHART_W) { L.marker = (x - L_CHART_X) * (sweep_points - 1) / (L_CHART_W - 1); L.live = true; }
   }
 }
