@@ -11,6 +11,12 @@ storage are untouched, and calibrations carry over from official Lite.
 - Settings → Screen chooses **ports left** or **ports right**.
 - Lists read DOWN, UP, OPEN, MENU, with arrows where more rows are above or below.
 - The Calibrate list shows **SAVED** or **NO CAL** for each range.
+- SWR chart scale: **AUTO** (1-2, 1-3, 1-4 or 1-10, the smallest that fits the sweep) or
+  a fixed scale: tap the scale numbers or the AUTO / FIXED tag to change it (not saved).
+- Antenna Check's small graph scales itself to the dip (1.3 x the best SWR), so the dip
+  fills it; the band edges may run off the top.
+- Fixed: when the big SWR number changed to HIGH, the bottom of the previous number
+  could stay on screen (also in official Lite).
 - About links this fork beside the original.
 - Done in landscape: menus and lists, Calibrate, Antenna Check, Tune Mode, SWR chart,
   Smith chart, HF Overview, About. Still being laid out: Cable Check, Coax Test and
