@@ -962,15 +962,48 @@ static void l_tune_screen(void) {
 
 #define L_CHART_X 22
 #define L_CHART_W (L_W - L_CHART_X - 8)
+#ifdef DT_LITE_LANDSCAPE
+// SWR chart scale: AUTO (the smallest that fits the sweep) or fixed 1-2, 1-3, 1-4, 1-10.
+// Tap the scale numbers or the tag to change it. Not saved: AUTO again after power-off
+static const float l_cs_top[4] = {2.0f, 3.0f, 4.0f, 10.0f};
+static const char *const l_cs_lbl[4][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "3", NULL}, {"1", "2", "3", "4"}, {"1", "4", "7", "10"}};
+static const char *const l_cs_tag[4] = {"1-2", "1-3", "1-4", "1-10"};
+static uint8_t l_cs_choice;          // 0 AUTO, 1..4 a fixed scale
+static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
+static int l_cs_auto(void) {
+  float m = 1.0f;
+  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v > m) m = v; }
+  for (int s = 0; s < 3; s++) if (m <= l_cs_top[s]) return s;
+  return 3;
+}
+#endif
 static void l_chart_screen(void) {
   char b[40];
   l_title("SWR CHART", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
 #ifdef DT_LITE_LANDSCAPE
-  int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = L_KEYS_Y - 6 - gy, n = sweep_points;   // down to just above the keys
+  int gx = L_CHART_X, gy = 60, gw = L_CHART_W, gh = L_KEYS_Y - 6 - gy, n = sweep_points;   // below the scale tag, down to just above the keys
 #else
   int gx = L_CHART_X, gy = 50, gw = L_CHART_W, gh = 220, n = sweep_points;
 #endif
   int16_t grid[4]; pixel_t gcol[4];
+#ifdef DT_LITE_LANDSCAPE
+  int sc = l_cs_choice ? l_cs_choice - 1 : L.have ? l_cs_auto() : 2;
+  if (sc != l_cs_drawn) l_live = false;                       // a new scale: grid and labels too
+  l_cs_drawn = sc;
+  float top = l_cs_top[sc];
+  int ng = l_cs_lbl[sc][3] ? 4 : 3;
+  for (int k = 0; k < ng; k++) {
+    grid[k] = gy + gh - 1 - k * (gh - 1) / (ng - 1);
+    gcol[k] = k == 1 ? C_MUTED : C_LINE;
+  }
+  if (!l_live) {
+    l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
+    for (int k = 0; k < ng; k++) l_text(gx - 3, grid[k] - 5, 2, 1, C_MUTED, C_BG, l_cs_lbl[sc][k]);
+    plot_printf(b, sizeof b, "%s %s", l_cs_choice ? "FIXED" : "AUTO", l_cs_tag[sc]);
+    l_text(8, L_BAR_H + 20, 0, 1, C_ACCENT, C_BG, b);
+  }
+#else
+  const float top = 4.0f; const int ng = 4;
   for (int k = 1; k <= 4; k++) {                               // 1 to 4 : 1
     grid[k - 1] = gy + gh - 1 - (k - 1) * (gh - 1) / 3;
     gcol[k - 1] = k == 2 ? C_MUTED : C_LINE;
@@ -982,16 +1015,17 @@ static void l_chart_screen(void) {
       l_text(gx - 6, grid[k] - 5, 2, 1, C_MUTED, C_BG, b);
     }
   }
+#endif
   if (L.marker < 0) L.marker = 0;
   if (L.marker >= n) L.marker = n - 1;
   if (L.have && n > 1) {
-    l_curve(gx, gy, gw, gh, 4.0f, grid, gcol, 4, gx + L.marker * (gw - 2) / (n - 1));
+    l_curve(gx, gy, gw, gh, top, grid, gcol, ng, gx + L.marker * (gw - 2) / (n - 1));
     float v = dt_swr_point(L.marker);
     plot_printf(b, sizeof b, "%.3f MHz", ARG_F((float)getFrequency(L.marker) / 1e6f));
     l_textf(8, L_BAR_H + 6, 0, 1, C_TEXT, C_BG, 100, b);
     if (v < 10.0f) plot_printf(b, sizeof b, "SWR %.2f", ARG_F(v)); else strcpy(b, "SWR HIGH");
     l_textf(L_W - 8, L_BAR_H + 4, 2, 2, v < 10.0f ? l_swr_color(v) : C_BAD, C_BG, 120, b);
-  } else for (int k = 0; k < 4; k++) l_fill(gx, grid[k], gw, 1, gcol[k]);
+  } else for (int k = 0; k < ng; k++) l_fill(gx, grid[k], gw, 1, gcol[k]);
   l_keys("MENU", "BAND-", "BAND+", "BANDS");
 }
 
@@ -1684,6 +1718,10 @@ static void l_touch(int x, int y) {
     L.cx_lstep = (L.cx_lstep + 1) % 3; L.live = true; return;
   }
 #ifdef DT_LITE_LANDSCAPE
+  // SWR chart: a tap on the scale numbers (left of the chart) or on the scale tag changes the scale
+  if (L.view == LV_CHART && y > L_BAR_H && y < L_KEYS_Y && (x < L_CHART_X + 2 || (y < 58 && x < 110))) {
+    l_cs_choice = (uint8_t)((l_cs_choice + 1) % 5); L.dirty = true; return;
+  }
   if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < L_KEYS_Y - 28)) && y > L_BAR_H) {   // HF: not the band table
 #else
   if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < 180)) && y > L_BAR_H) {

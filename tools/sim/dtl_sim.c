@@ -1060,6 +1060,19 @@ int main(int argc, char **argv) {
       if (fb[y][x][0] != fb[2 + L_BAR_H][2][0] || fb[y][x][1] != fb[2 + L_BAR_H][2][1]) clean = false;
     expect("big SWR: HIGH after a number leaves no remains of it", clean && th < h);
   }
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: SWR chart scale, AUTO picks what fits, a tap on the numbers cycles it
+    L.view = LV_CHART; L.dirty = true; l_render(); loop_once(); loop_once(); l_render();
+    float m = 1; for (int i = 0; i < sweep_points; i++) if (dt_swr_point(i) > m) m = dt_swr_point(i);
+    printf("  sweep max SWR %.2f -> AUTO scale %s\n", m, l_cs_tag[l_cs_drawn]);
+    expect("landscape: AUTO scale fits the sweep", m <= l_cs_top[l_cs_drawn] || l_cs_drawn == 3);
+    screen("chart_auto");
+    tap(10, 120); l_render(); expect("landscape: tap on the numbers: fixed 1-2", l_cs_choice == 1 && l_cs_drawn == 0); screen("chart_fixed12");
+    tap(10, 120); tap(10, 120); tap(10, 120); l_render(); expect("landscape: ... to fixed 1-10", l_cs_choice == 4 && l_cs_drawn == 3); screen("chart_fixed110");
+    tap(10, 120); l_render(); expect("landscape: and back to AUTO", l_cs_choice == 0);
+    int mk = L.marker; tap(200, 120); expect("landscape: a tap on the chart still moves the marker", L.marker != mk && l_cs_choice == 0);
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;
