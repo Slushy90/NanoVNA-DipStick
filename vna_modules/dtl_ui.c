@@ -825,12 +825,22 @@ static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels
 // The smallest scale that fits the sweep's highest SWR, with hysteresis so a trace near a
 // boundary does not flip scales (and redraw the screen) on every sweep: go up as soon as it
 // no longer fits, come down only when it is clearly (10%) under the smaller scale
-static int l_cs_auto(int now) {
-  float m = 1.0f;
-  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v > m) m = v; }
+static int l_cs_pick(float m, int now) {
   if (now >= 0 && now < 4 && (now == 3 || m <= l_cs_top[now]) && (now == 0 || m > 0.9f * l_cs_top[now - 1])) return now;
   for (int s = 0; s < 3; s++) if (m <= 0.9f * l_cs_top[s] || (s == 2 && m <= l_cs_top[s])) return s;
   return 3;
+}
+// SWR chart: fit the whole sweep (its highest SWR)
+static int l_cs_auto(int now) {
+  float m = 1.0f;
+  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v > m) m = v; }
+  return l_cs_pick(m, now);
+}
+// Antenna Check graph: fit the dip (1.3 x the best SWR); the band edges may run off the top
+static int l_cs_auto_dip(int now) {
+  float m = 99.0f;
+  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v < m) m = v; }
+  return l_cs_pick(1.3f * m, now);
 }
 #endif
 static void l_curve(int gx, int gy, int gw, int gh, float top, const int16_t *grid, const pixel_t *gcol, int ng, int mark) {
@@ -866,7 +876,7 @@ static void l_check_screen(void) {
 #ifdef DT_LITE_LANDSCAPE
   // The graph's AUTO scale, decided before anything is drawn: a new scale redraws the screen
   static int8_t ck_drawn = -1;
-  const int ck_sc = L.have ? l_cs_auto(ck_drawn) : 1;
+  const int ck_sc = L.have ? l_cs_auto_dip(ck_drawn) : 1;
   const bool ck_new = ck_sc != ck_drawn;                 // only the graph's labels need clearing:
   ck_drawn = (int8_t)ck_sc;                              // the graph repaints itself every sweep
 #endif
@@ -923,7 +933,7 @@ static void l_check_screen(void) {
   l_textf(8, L_KEYS_Y - 12, 0, 1, C_MUTED, C_BG, L_W - 16, sub);
   int gx = 210, gy = y + 4, gw = L_W - gx - 8, gh = L_KEYS_Y - 16 - gy;
   const int lx = gx - 3, l3 = gy - 2, l2 = gy + gh / 2 - 3;   // labels pulled apart on the short graph
-  // AUTO scale as on the SWR chart: top and middle labelled (2 / 1.5 ... 10 / 5.5)
+  // AUTO scale fitted to the dip: top and middle labelled (2 / 1.5 ... 10 / 5.5)
   static const char *const ck_top[4] = {"2", "3", "4", "10"}, *const ck_mid[4] = {"1.5", "2", "2.5", "5.5"};
   const float ck_t = l_cs_top[ck_sc];
   const int sc = ck_sc;

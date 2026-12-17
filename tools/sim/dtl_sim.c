@@ -1074,6 +1074,16 @@ int main(int argc, char **argv) {
     int mk = L.marker; tap(200, 120); expect("landscape: a tap on the chart still moves the marker", L.marker != mk && l_cs_choice == 0);
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: the Antenna Check graph fits the dip, not the edges
+    attached = PART_ANTENNA; res[0].fr = 14.05e6; res[0].rr = 55; res[0].q = 12;
+    l_open_band(5); l_go(LV_CHECK, 0); loop_once(); loop_once();
+    float bmin = 99; for (int i = 0; i < sweep_points; i++) if (dt_swr_point(i) < bmin) bmin = dt_swr_point(i);
+    int sc = l_cs_auto_dip(-1);
+    printf("  best SWR %.2f -> Antenna Check graph 1-%g\n", bmin, l_cs_top[sc]);
+    expect("landscape: graph scale fits 1.3 x the dip", 1.3f * bmin <= l_cs_top[sc] && (sc == 0 || 1.3f * bmin > 0.9f * l_cs_top[sc - 1]));
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;
