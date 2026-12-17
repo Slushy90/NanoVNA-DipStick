@@ -814,6 +814,25 @@ static void l_row(int y, const char *label, const char *value, pixel_t vc) {
 // vertical spans. Each point's strip is cleared and its grid lines and marker
 // redrawn just before its span goes in, so a new sweep replaces the old curve
 // strip by strip instead of the whole graph blinking
+#ifdef DT_LITE_LANDSCAPE
+// SWR scales for the charts (SWR chart: AUTO or fixed; Antenna Check graph: AUTO). SWR chart scale: AUTO (the smallest that fits the sweep) or fixed 1-2, 1-3, 1-4, 1-10.
+// Tap the scale numbers or the tag to change it. Not saved: AUTO again after power-off
+static const float l_cs_top[4] = {2.0f, 3.0f, 4.0f, 10.0f};
+static const char *const l_cs_lbl[4][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "3", NULL}, {"1", "2", "3", "4"}, {"1", "4", "7", "10"}};
+static const char *const l_cs_tag[4] = {"1-2", "1-3", "1-4", "1-10"};
+static uint8_t l_cs_choice;          // 0 AUTO, 1..4 a fixed scale
+static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
+// The smallest scale that fits the sweep's highest SWR, with hysteresis so a trace near a
+// boundary does not flip scales (and redraw the screen) on every sweep: go up as soon as it
+// no longer fits, come down only when it is clearly (10%) under the smaller scale
+static int l_cs_auto(int now) {
+  float m = 1.0f;
+  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v > m) m = v; }
+  if (now >= 0 && now < 4 && (now == 3 || m <= l_cs_top[now]) && (now == 0 || m > 0.9f * l_cs_top[now - 1])) return now;
+  for (int s = 0; s < 3; s++) if (m <= 0.9f * l_cs_top[s] || (s == 2 && m <= l_cs_top[s])) return s;
+  return 3;
+}
+#endif
 static void l_curve(int gx, int gy, int gw, int gh, float top, const int16_t *grid, const pixel_t *gcol, int ng, int mark) {
   int n = sweep_points, py = -1;
   if (n < 2) return;
@@ -844,6 +863,13 @@ static void l_check_screen(void) {
   uint8_t mode = !L.have ? 0 : !ok ? 1 : 2;          // the layout changes with these: draw it all
   if (mode != L.mode) l_live = false;
   L.mode = mode;
+#ifdef DT_LITE_LANDSCAPE
+  // The graph's AUTO scale, decided before anything is drawn: a new scale redraws the screen
+  static int8_t ck_drawn = -1;
+  const int ck_sc = L.have ? l_cs_auto(ck_drawn) : 1;
+  const bool ck_new = ck_sc != ck_drawn;                 // only the graph's labels need clearing:
+  ck_drawn = (int8_t)ck_sc;                              // the graph repaints itself every sweep
+#endif
   l_title("ANTENNA CHECK", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
   if (!l_live) l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
   float t_swr = 99, t_r = 0, t_x = 0;
@@ -896,7 +922,11 @@ static void l_check_screen(void) {
   l_textf(8, y + 2, 0, 2, ac, C_BG, 184, b);          // NOT CALIBRATED is the widest
   l_textf(8, L_KEYS_Y - 12, 0, 1, C_MUTED, C_BG, L_W - 16, sub);
   int gx = 210, gy = y + 4, gw = L_W - gx - 8, gh = L_KEYS_Y - 16 - gy;
-  const int lx = gx - 12, l3 = gy - 2, l2 = gy + gh / 2 - 3;   // labels pulled apart on the short graph
+  const int lx = gx - 3, l3 = gy - 2, l2 = gy + gh / 2 - 3;   // labels pulled apart on the short graph
+  // AUTO scale as on the SWR chart: top and middle labelled (2 / 1.5 ... 10 / 5.5)
+  static const char *const ck_top[4] = {"2", "3", "4", "10"}, *const ck_mid[4] = {"1.5", "2", "2.5", "5.5"};
+  const float ck_t = l_cs_top[ck_sc];
+  const int sc = ck_sc;
 #else
   l_textf(8, y, 0, 2, ac, C_BG, L_W - 16, b);
   l_textf(8, y + 24, 0, 1, C_MUTED, C_BG, L_W - 16, sub);
@@ -906,15 +936,26 @@ static void l_check_screen(void) {
 #endif
   const int16_t grid[2] = {(int16_t)(gy + gh - 1), (int16_t)(gy + gh / 2)};   // 1:1, 2:1
   const pixel_t gcol[2] = {C_LINE, C_LINE};
+#ifdef DT_LITE_LANDSCAPE
+  // every sweep: the advice beside them is redrawn every sweep and its clear can touch "1.5"
+  if (ck_new && l_live) l_fill(lx - 22, l3, 22, l2 + 12 - l3, C_BG);
+  l_text(lx, l3, 2, 1, C_MUTED, C_BG, ck_top[sc]);
+  l_text(lx, l2, 2, 1, C_MUTED, C_BG, ck_mid[sc]);
+#else
   if (!l_live) {
     l_text(lx, l3, 0, 1, C_MUTED, C_BG, "3");
     l_text(lx, l2, 0, 1, C_MUTED, C_BG, "2");
   }
+#endif
   if (L.have && sweep_points > 1) {
     int mark = -1;
     if (target >= frequency0 && target <= frequency1 && frequency1 > frequency0)
       mark = gx + (int)((float)(target - frequency0) / (float)(frequency1 - frequency0) * (gw - 2));
+#ifdef DT_LITE_LANDSCAPE
+    l_curve(gx, gy, gw, gh, ck_t, grid, gcol, 2, mark);
+#else
     l_curve(gx, gy, gw, gh, 3.0f, grid, gcol, 2, mark);
+#endif
   } else for (int k = 0; k < 2; k++) l_fill(gx, grid[k], gw, 1, gcol[k]);
   l_keys("MENU", "BAND-", "BAND+", l_cal_ok() ? "BANDS" : "CAL");
 }
@@ -962,21 +1003,6 @@ static void l_tune_screen(void) {
 
 #define L_CHART_X 22
 #define L_CHART_W (L_W - L_CHART_X - 8)
-#ifdef DT_LITE_LANDSCAPE
-// SWR chart scale: AUTO (the smallest that fits the sweep) or fixed 1-2, 1-3, 1-4, 1-10.
-// Tap the scale numbers or the tag to change it. Not saved: AUTO again after power-off
-static const float l_cs_top[4] = {2.0f, 3.0f, 4.0f, 10.0f};
-static const char *const l_cs_lbl[4][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "3", NULL}, {"1", "2", "3", "4"}, {"1", "4", "7", "10"}};
-static const char *const l_cs_tag[4] = {"1-2", "1-3", "1-4", "1-10"};
-static uint8_t l_cs_choice;          // 0 AUTO, 1..4 a fixed scale
-static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
-static int l_cs_auto(void) {
-  float m = 1.0f;
-  for (int i = 0; i < sweep_points; i++) { float v = dt_swr_point(i); if (v > m) m = v; }
-  for (int s = 0; s < 3; s++) if (m <= l_cs_top[s]) return s;
-  return 3;
-}
-#endif
 static void l_chart_screen(void) {
   char b[40];
   l_title("SWR CHART", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
@@ -987,7 +1013,7 @@ static void l_chart_screen(void) {
 #endif
   int16_t grid[4]; pixel_t gcol[4];
 #ifdef DT_LITE_LANDSCAPE
-  int sc = l_cs_choice ? l_cs_choice - 1 : L.have ? l_cs_auto() : 2;
+  int sc = l_cs_choice ? l_cs_choice - 1 : L.have ? l_cs_auto(l_cs_drawn) : 2;
   if (sc != l_cs_drawn) l_live = false;                       // a new scale: grid and labels too
   l_cs_drawn = sc;
   float top = l_cs_top[sc];

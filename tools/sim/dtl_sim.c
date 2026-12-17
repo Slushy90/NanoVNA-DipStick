@@ -425,6 +425,7 @@ static void live_check(const char *name) {
   snprintf(m, sizeof m, "%s: sweep redraw has no full-screen clear", name); expect(m, big_fills == 0);
   memcpy(fb_live, fb, sizeof fb); L.dirty = true; l_render();
   snprintf(m, sizeof m, "%s: sweep redraw matches a full redraw", name); expect(m, memcmp(fb_live, fb, sizeof fb) == 0);
+  if (getenv("DIFF") && memcmp(fb_live, fb, sizeof fb)) { int x0=999,y0=999,x1=-1,y1=-1; for (int y=0;y<SIM_H;y++) for (int x=0;x<SIM_W;x++) if (memcmp(fb_live[y][x],fb[y][x],3)) { if(x<x0)x0=x; if(y<y0)y0=y; if(x>x1)x1=x; if(y>y1)y1=y; } printf("    differs in x %d-%d, y %d-%d\n", x0,x1,y0,y1); }
 }
 static void screen(const char *name) { lite_overflow = 0; L.dirty = true; l_render(); shot(name); expect(name, lite_overflow == 0); }
 
