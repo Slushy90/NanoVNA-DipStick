@@ -1084,6 +1084,14 @@ int main(int argc, char **argv) {
     expect("landscape: graph scale fits 1.3 x the dip", 1.3f * bmin <= l_cs_top[sc] && (sc == 0 || 1.3f * bmin > 0.9f * l_cs_top[sc - 1]));
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: a value wobbling around a scale's top keeps the scale
+    int sc = l_cs_pick(3.9f, -1); bool steady = true;
+    for (int k = 0; k < 40; k++) { int n = l_cs_pick(3.9f + ((k & 1) ? 0.3f : -0.3f), sc); if (n != sc) steady = false; sc = n; }
+    expect("landscape: 3.6-4.2 wobbling stays on 1-4", steady && sc == 2);
+    expect("landscape: well over goes up, well under comes down", l_cs_pick(4.5f, 2) == 3 && l_cs_pick(3.5f, 3) == 2);
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

@@ -822,11 +822,13 @@ static const char *const l_cs_lbl[4][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "
 static const char *const l_cs_tag[4] = {"1-2", "1-3", "1-4", "1-10"};
 static uint8_t l_cs_choice;          // 0 AUTO, 1..4 a fixed scale
 static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
-// The smallest scale that fits the sweep's highest SWR, with hysteresis so a trace near a
-// boundary does not flip scales (and redraw the screen) on every sweep: go up as soon as it
-// no longer fits, come down only when it is clearly (10%) under the smaller scale
+// The smallest scale that fits a value, with hysteresis so a value near a boundary does not
+// flip scales on every sweep: go up only when it is 10% over the top, come down only when
+// it is 10% under the smaller scale (a trace may run up to 10% off the top meanwhile)
 static int l_cs_pick(float m, int now) {
-  if (now >= 0 && now < 4 && (now == 3 || m <= l_cs_top[now]) && (now == 0 || m > 0.9f * l_cs_top[now - 1])) return now;
+  // keep the scale while the value is within 10% either side: no more than 10% over its top,
+  // and more than 90% of the next smaller scale's top
+  if (now >= 0 && now < 4 && (now == 3 || m <= 1.1f * l_cs_top[now]) && (now == 0 || m > 0.9f * l_cs_top[now - 1])) return now;
   for (int s = 0; s < 3; s++) if (m <= 0.9f * l_cs_top[s] || (s == 2 && m <= l_cs_top[s])) return s;
   return 3;
 }
