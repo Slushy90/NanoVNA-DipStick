@@ -1051,6 +1051,15 @@ int main(int argc, char **argv) {
     dt_ui_start(); expect("landscape: power-on clears the leftover 75 ohm bit", !(L_CFG_FLAGS & DT_FLAG_Z75) && dt_port_z() == 50.0f);
   }
 #endif
+  { // a tall number then HIGH in the big SWR spot leaves nothing of the number underneath
+    l_fill(0, 0, L_W, L_KEYS_Y, C_BG);
+    l_textf(8, 26, 0, 5, C_BAD, C_BG, 166, "7.42");
+    l_textf(8, 26, 0, 5, C_BAD, C_BG, 166, "HIGH");
+    int th = l_font_box(l_font(5, "HIGH")).h, h = l_font_h(5); bool clean = true;
+    for (int y = 26 + th; y < 26 + h; y++) for (int x = 8; x < 8 + 166; x++)
+      if (fb[y][x][0] != fb[2 + L_BAR_H][2][0] || fb[y][x][1] != fb[2 + L_BAR_H][2][1]) clean = false;
+    expect("big SWR: HIGH after a number leaves no remains of it", clean && th < h);
+  }
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

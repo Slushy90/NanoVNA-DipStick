@@ -312,8 +312,12 @@ static bool l_live;
 // so a shorter new value leaves nothing of the old one behind
 static void l_textf(int x, int y, int align, int size, pixel_t fg, pixel_t bg, int fw, const char *s) {
   int w = l_text(x, y, align, size, fg, bg, s), h = l_font_h(size);
-  if (w >= fw) return;
   int x0 = align == 1 ? x - fw / 2 : align == 2 ? x - fw : x;
+  // Size 5 falls back to the smaller font for text the huge font lacks ("HIGH" has a G):
+  // clear under it too, or the bottom of a taller number drawn there before stays on screen
+  int th = l_font_box(l_font(size, s)).h;
+  if (th < h) l_fill(x0, y + th, fw, h - th, bg);
+  if (w >= fw) return;
   int tx = align == 1 ? x - w / 2 : align == 2 ? x - w : x;
   if (tx > x0) l_fill(x0, y, tx - x0, h, bg);
   if (tx + w < x0 + fw) l_fill(tx + w, y, x0 + fw - tx - w, h, bg);
