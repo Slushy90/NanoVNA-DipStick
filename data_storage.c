@@ -125,6 +125,12 @@ int caldata_recall(uint32_t id) {
   lastsaveid = id;
   // duplicated saved data onto sram to be able to modify marker/trace
   memcpy(&current_props, src, sizeof(properties_t));
+#ifdef __DT_LITE__
+  // Lite shows frequency-domain readings only. A slot saved by the stock firmware with TDR on
+  // (or one saved from it) keeps that bit: cleared here, in RAM only, or every sweep is turned
+  // into time domain samples and SWR reads a flat 1.0 (jnicola, #218). The slot is not rewritten.
+  props_mode &= ~DOMAIN_MODE;
+#endif
   return 0;
 }
 

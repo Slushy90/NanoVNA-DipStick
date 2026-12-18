@@ -101,7 +101,28 @@ int main(void) {
   expect("config saves and loads", config_recall() == 0 && config._xtal_freq == 26000000);
   expect("saving config leaves the slots alone", get_properties(SAVEAREA_MAX - 1) != NULL);
 
-  printf("6. Erase all\n");
+  printf("6. A slot saved with time domain (TDR) on, as the stock firmware can leave it (#218)\n");
+  fill_props(70);
+  current_props._mode = DOMAIN_TIME | TD_FUNC_LOWPASS_STEP | TD_WINDOW_MAXIMUM;
+  caldata_save(2);
+  static uint8_t before[SAVE_PROP_CONFIG_SIZE];
+  memcpy(before, (void *)(uintptr_t)(SAVE_PROP_CONFIG_ADDR + 2 * SAVE_PROP_CONFIG_SIZE), sizeof before);
+  int e0 = erases, w0 = writes;
+  for (int n = 0; n < 2; n++) {                      // twice: the cached checksum path too
+    memset(&current_props, 0, sizeof current_props);
+    expect("the slot loads", caldata_recall(2) == 0 && current_props._frequency0 == 1000070);
+#ifdef __DT_LITE__
+    expect("Lite: frequency domain after loading it", (props_mode & DOMAIN_MODE) == DOMAIN_FREQ);
+#else
+    expect("H4: the mode is loaded as saved", (props_mode & DOMAIN_MODE) == DOMAIN_TIME);
+#endif
+    expect("the other mode bits are kept", (props_mode & (TD_FUNC | TD_WINDOW)) == (TD_FUNC_LOWPASS_STEP | TD_WINDOW_MAXIMUM));
+  }
+  expect("loading it does not write or erase flash", erases == e0 && writes == w0 &&
+         memcmp(before, (void *)(uintptr_t)(SAVE_PROP_CONFIG_ADDR + 2 * SAVE_PROP_CONFIG_SIZE), sizeof before) == 0);
+  expect("the slot itself still holds DOMAIN_TIME", (get_properties(2)->_mode & DOMAIN_MODE) == DOMAIN_TIME);
+
+  printf("7. Erase all\n");
   clear_all_config_prop_data();
   empty = 1;
   for (int id = 0; id < SAVEAREA_MAX; id++) if (get_properties(id)) empty = 0;

@@ -14,14 +14,14 @@ endif
 
 # Compiler options here.
 ifeq ($(USE_OPT),)
- ifeq ($(TARGET),F303)
-USE_OPT = -O2 -fno-inline-small-functions -ggdb -fomit-frame-pointer -falign-functions=16 --specs=nano.specs -fstack-usage -std=c11
-#USE_OPT+=-fstack-protector-strong
- else
-# DipStick Lite (the H, 128 KB): built for size. What runs per sweep point or
-# per pixel stays at -O2: DT_HOT functions (nanovna.h) and DT_HOT_SRC below.
+# Both built for size. What runs per sweep point or per pixel stays at -O2:
+# DT_HOT functions (nanovna.h) and DT_HOT_SRC below.
+# The H4 image must also end before 0x08023800, where the stock NanoVNA-D firmware keeps
+# calibration slot 0 (a seller's factory calibration): flashing erases every page the image
+# touches, so a bigger image erases that calibration before DipStick can import it. The
+# linker script stops the build if it grows past that.
 USE_OPT = -Os -ggdb -fomit-frame-pointer --specs=nano.specs -fstack-usage -std=c11
- endif
+#USE_OPT+=-fstack-protector-strong
 endif
 # additional options, use math optimisations
 USE_OPT+= -ffast-math -fsingle-precision-constant
@@ -167,8 +167,13 @@ CSRC = $(STARTUPSRC) \
        fonts/Font7x11b.c \
        fonts/Font11x14.c \
        usbcfg.c \
-       main.c common.c si5351.c tlv320aic3204.c dsp.c plot.c ui.c lcd.c data_storage.c hardware.c vna_math.c \
-       vna_modules/dt_gfx.c vna_modules/dt_fonts.c vna_modules/dt_screens.c
+       main.c common.c si5351.c tlv320aic3204.c dsp.c plot.c ui.c lcd.c data_storage.c hardware.c vna_math.c
+# DipStick screens: the H4's display list and fonts; Lite has its own font subset
+ifeq ($(TARGET),F303)
+CSRC += vna_modules/dt_gfx.c vna_modules/dt_fonts.c vna_modules/dt_screens.c
+else
+CSRC += vna_modules/dtl_fonts.c
+endif
 
 # C++ sources that can be compiled in ARM or THUMB mode depending on the global
 # setting.
@@ -296,12 +301,10 @@ ULIBS = -lm
 RULESPATH = $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC
 include $(RULESPATH)/rules.mk
 
-# DipStick Lite: these files stay at -O2 (signal processing, fast maths);
-# the rest is -Os. (lcd.c at -O2 costs 1.6 KB for DMA set-up code: not worth it)
-ifneq ($(TARGET),F303)
+# These files stay at -O2 (signal processing, fast maths); the rest is -Os.
+# (lcd.c at -O2 costs 1.6 KB for DMA set-up code: not worth it)
 DT_HOT_SRC = dsp vna_math
 $(addprefix $(OBJDIR)/,$(addsuffix .o,$(DT_HOT_SRC))): OPT := $(subst -Os,-O2,$(OPT))
-endif
 
 flash: build/$(PROJECT).bin
 	dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D build/$(PROJECT).bin

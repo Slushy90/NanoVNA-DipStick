@@ -109,7 +109,7 @@
 #else
 // DipStick Lite for the 2.8" NanoVNA-H: landscape, the stock LCD code and fonts
 #define __DT_LITE__
-#define DT_LITE_VERSION "Lite 0.16"
+#define DT_LITE_VERSION "Lite 0.18"
 #define __DT_ONLY__
 #endif
 // Experimental Lite build (make TARGET=F072 SMITH=1): SD card support, which Lite's screens never
@@ -117,7 +117,7 @@
 #if defined(__DT_LITE__) && defined(DT_LITE_SMITH)
 #undef __USE_SD_CARD__
 #undef DT_LITE_VERSION
-#define DT_LITE_VERSION "Lite 0.16-smith"
+#define DT_LITE_VERSION "Lite 0.18-smith"
 #endif
 // Add Z normalization feature
 //#define __VNA_Z_RENORMALIZATION__
@@ -1034,6 +1034,21 @@ typedef struct {
 #else
 #define DT_BAND_COUNT     24
 #endif
+#ifdef __DT_LITE__
+// "Custom range", a band whose edges the user types (DipStick Lite 0.18; the H4 gets it in DT-2.0).
+// The other models build without it, so their files stay as they are.
+#define DT_CUSTOM_RANGE
+#endif
+#ifdef DT_CUSTOM_RANGE
+// The custom range is one more row of dt_bands[], after the presets. dt_band_lo/hi give its
+// edges, and it is swept exactly as typed (a preset is swept with half a band on each side).
+// This index is for RAM only: what is stored uses fixed numbers, so presets added
+// later cannot take its place.
+#define DT_BAND_CUSTOM    DT_BAND_COUNT
+#define DT_BANDS_ALL      (DT_BAND_COUNT + 1)
+#else
+#define DT_BANDS_ALL      DT_BAND_COUNT
+#endif
 // Menu groups (index ranges in dt_bands)
 #define DT_BAND_HF_FIRST    0   // 160m .. 10m
 #define DT_BAND_VU_FIRST   10   // 6m, 2m, 1.25m, 70cm, 33cm, 23cm
@@ -1052,7 +1067,10 @@ enum {
 };
 // ITU regions for band edges and MODE targets (IARU R1 / R2 / R3)
 enum { DT_ITU_R1 = 1, DT_ITU_R2 = 2, DT_ITU_R3 = 3 };
-extern const dt_band_t dt_bands[DT_BAND_COUNT];  // Region 2 base; use dt_band_lo/hi for edges
+extern const dt_band_t dt_bands[DT_BANDS_ALL];   // Region 2 base; use dt_band_lo/hi for edges
+#ifdef DT_CUSTOM_RANGE
+extern freq_t dt_custom_lo, dt_custom_hi;        // the custom range's edges in Hz; hi 0 = none set
+#endif
 extern freq_t dt_target_freq;
 extern int8_t dt_band;
 extern int8_t dt_mode;
@@ -1080,6 +1098,7 @@ void dt_logf(const char *fmt, ...);
 #endif
 #define DT_CAL_IMPORTED 0xD1      // properties._reserved: calibration imported from the stock layout
 #define DT_CAL_STARTER  0xD3      // properties._reserved: built-in starter calibration (another unit's)
+#define DT_CAL_CUSTOM   0xD4      // properties._reserved: DipStick Lite's custom range (its edges, calibrated or not)
 void dt_tune_reset(void);
 int  dt_tune_set(freq_t f);
 void dt_tune_read(float *s, float *r, float *x);
@@ -1128,6 +1147,15 @@ float dt_swr_at_freq(freq_t f);
 #define __DT_UI__
 bool dt_ui_active(void);
 bool dt_ui_draw(uint16_t redraw);   // called from draw_all(), true if it drew the screen
+extern bool dt_sweep_fresh;         // main.c: a completed sweep of the current frequencies
+#ifdef __DT_LITE__
+// Who paused sweeping from the console, so Lite knows when to start it again (main.c, issue #174)
+#define DTL_HOST_SCAN 1                     // `scan`: starts again once the console is idle
+#define DTL_HOST_HOLD 2                     // `pause` or `freq`: held until the port is let go
+extern volatile uint8_t dtl_host_pause;
+extern volatile bool dtl_host_gone;         // set by usbcfg.c when the PC lets go of the port
+bool dtl_host_done(void);
+#endif
 void dt_ui_start(void);             // called once at boot
 void dt_ui_enter(void);             // switch from the classic screens to the DT screens
 void *plot_scratch_memory(uint32_t *size);
@@ -1457,6 +1485,9 @@ typedef struct {
 #define _BMP32(d)  (((d)>>24)&0xFF), (((d)>>16)&0xFF), (((d)>>8)&0xFF), ((d)&0xFF)
 
 void lcd_init(void);
+#ifdef DT_LITE_SMITH
+void sd_card_to_spi_mode(void);  // lcd.c: a card in the slot is switched to SPI mode, then left alone
+#endif
 void lcd_bulk(int x, int y, int w, int h);
 void lcd_fill(int x, int y, int w, int h);
 

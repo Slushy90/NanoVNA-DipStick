@@ -187,7 +187,7 @@
                                      PIN_PUPDR_FLOATING(GPIOA_YP) |        \
                                      PIN_PUPDR_PULLUP(GPIOA_MCO) |         \
                                      PIN_PUPDR_FLOATING(GPIOA_USART1_TX) | \
-                                     PIN_PUPDR_FLOATING(GPIOA_USART1_RX) | \
+                                     PIN_PUPDR_PULLUP(GPIOA_USART1_RX) |   \
                                      PIN_PUPDR_FLOATING(GPIOA_USB_DM) |    \
                                      PIN_PUPDR_FLOATING(GPIOA_USB_DP) |    \
                                      PIN_PUPDR_PULLDOWN(GPIOA_JTMS) |      \

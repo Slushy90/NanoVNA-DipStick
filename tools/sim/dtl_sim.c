@@ -54,6 +54,9 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 #define UI_NORMAL 0
 #define OP_LEVER 1
 #define OP_TOUCH 2
+// main.c's sweep_mode: a PC program's `scan` or `freq` clears SWEEP_ENABLE (issue #174)
+#define SWEEP_ENABLE 0x01
+static uint8_t sweep_mode = SWEEP_ENABLE;
 #define EVT_BUTTON_SINGLE_CLICK 0x01
 #define EVT_BUTTON_DOWN_LONG    0x04
 #define EVT_UP   0x10
@@ -74,6 +77,9 @@ static void apply_VNA_mode(int idx, int op) { if (idx == VNA_MODE_CONNECTION && 
 
 typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
 #define DT_BAND_COUNT     26
+#define DT_CUSTOM_RANGE                   // as nanovna.h for Lite
+#define DT_BAND_CUSTOM    DT_BAND_COUNT
+#define DT_BANDS_ALL      (DT_BAND_COUNT + 1)
 #define DT_BAND_HF_FIRST    0
 #define DT_BAND_VU_FIRST   10
 #define DT_BAND_LORA_FIRST 16
@@ -83,7 +89,8 @@ enum {
 };
 enum { DT_ITU_R1 = 1, DT_ITU_R2 = 2, DT_ITU_R3 = 3 };
 typedef struct { uint8_t flags, stamp; float swr, r, x; freq_t f_dip, bw_lo, bw_hi; } dt_result_t;
-extern const dt_band_t dt_bands[DT_BAND_COUNT];
+extern const dt_band_t dt_bands[DT_BANDS_ALL];
+extern freq_t dt_custom_lo, dt_custom_hi;
 extern int8_t dt_mode;
 extern int8_t dt_itu;
 freq_t dt_band_lo(int b);
@@ -100,6 +107,7 @@ typedef struct {
 #define DT_LOG(...) do {} while (0)
 #define DT_CAL_FROM_SD 0xD2
 #define DT_CAL_STARTER 0xD3
+#define DT_CAL_CUSTOM 0xD4
 static struct { uint8_t _reserved; float _cal_data[5][SWEEP_POINTS_MAX][2]; } current_props;
 static int import_calls;
 static int dt_import_old_cal(void) { import_calls++; return 0; }
@@ -129,6 +137,7 @@ static uint8_t fb[SIM_H][SIM_W][3];   // portrait, as the panel shows it after r
 
 static systime_t chVTGetSystemTimeX(void) { return sim_now; }
 static void chThdSleepMilliseconds(int ms) { sim_now += ms; }
+static systime_t chVTTimeElapsedSinceX(systime_t t) { return sim_now - t; }
 static freq_t getFrequency(int i) { return frequency0 + (uint64_t)(frequency1 - frequency0) * i / (sweep_points - 1); }
 static freq_t getFrequencyStep(void) { return (frequency1 - frequency0) / (sweep_points - 1); }
 static freq_t get_sweep_frequency(int t) { return t == ST_CENTER ? frequency0 / 2 + frequency1 / 2 : t == ST_START ? frequency0 : frequency1; }
@@ -154,14 +163,19 @@ static void set_trace_enable(int t, bool e) { trace[t].enabled = e; }
 static void plot_set_measure_mode(int m) { measure_mode = m; }
 static void request_to_redraw(int f) { (void)f; }
 static const properties_t *get_properties(int id) { return slot_used[id] ? &slots[id] : NULL; }
-static void set_sweep_points(int n) { sweep_points = n; }
+// As main.c: a sweep that completed is fresh until update_frequencies() changes what is swept.
+// set_sweep_frequency() and load_properties() always call it, set_sweep_points() when the count changes.
+static bool dt_sweep_fresh;
+static void set_sweep_points(int n) { if (n != sweep_points) dt_sweep_fresh = false; sweep_points = n; }
 static void set_sweep_frequency(int t, freq_t f) {
+  dt_sweep_fresh = false;
   if (t == ST_CW) { frequency0 = frequency1 = f; return; }
   if (t == ST_START) { frequency0 = f; if (frequency1 < f) frequency1 = f; }
   else { frequency1 = f; if (frequency0 > f) frequency0 = f; }
 }
 static int load_properties(int id) {
   const properties_t *p = &slots[id];
+  dt_sweep_fresh = false;
   cal_status = p->_cal_status; cal_frequency0 = p->_cal_frequency0; cal_frequency1 = p->_cal_frequency1;
   cal_sweep_points = p->_cal_sweep_points; frequency0 = p->_frequency0; frequency1 = p->_frequency1; sweep_points = p->_sweep_points;
   current_props._reserved = p->_reserved;
@@ -380,11 +394,17 @@ void dt_at_freq(freq_t f, float *s, float *r, float *x);
 #define __DFU_SOFTWARE_MODE__
 static int dfu_entered;
 static void ui_enter_dfu(void) { dfu_entered++; }
-#include "../../vna_modules/dt_fonts.c"
+#include "../../vna_modules/dtl_fonts.c"
 static long l_decoded;            // pixels l_text decoded (see L_COUNT in dtl_ui.c)
 #define L_COUNT(n) (l_decoded += (n))
 static const char *sim_keys[4];   // the soft key labels as last drawn (see L_KEYS_HOOK in dtl_ui.c)
 #define L_KEYS_HOOK(k) memcpy(sim_keys, (k), sizeof sim_keys)
+// main.c's console pause: who paused sweeping, and when Lite starts it again (issue #174)
+#define DTL_HOST_SCAN 1
+#define DTL_HOST_HOLD 2
+#include "../../vna_modules/dtl_host.c"
+static int l_missing; static char l_missing_ch[64];   // characters drawn that a font lacks
+#define L_MISSING(f, c) do { if (l_missing < 63) l_missing_ch[l_missing] = (c); l_missing++; } while (0)
 #include "../../vna_modules/dtl_ui.c"
 #undef main
 
@@ -392,7 +412,49 @@ static const char *sim_keys[4];   // the soft key labels as last drawn (see L_KE
 // Test driver
 //------------------------------------------------------------------------------
 static int fails, shot_n;
-static void loop_once(void) { sim_sweep(); dt_ui_draw(REDRAW_PLOT); sim_now += 300; }
+// main.c: sweep, then draw. Paused, nothing is swept; a change of what is swept still asks for
+// REDRAW_PLOT (update_frequencies()), which the screens take as "no reading yet"
+static void loop_once(void) {
+  if (sweep_mode & SWEEP_ENABLE) { sim_sweep(); dt_sweep_fresh = true; dt_ui_draw(REDRAW_PLOT); }
+  else {
+    dt_ui_draw(dt_sweep_fresh ? 0 : REDRAW_PLOT);
+    // ui_process() runs dt_ui_input() on every pass, with or without a key: paused, that is
+    // where Lite asks whether the PC program is done with it (a key is act()'s business here)
+    uint16_t op = operation_requested; operation_requested = 0; dt_ui_input(); operation_requested = op;
+  }
+  sim_now += 300;
+}
+static void loop_ms(int ms) { for (systime_t end = sim_now + ms; sim_now < end; ) loop_once(); }
+// main.c's dtl_resume_sweep(): what the console's `resume` does
+void dtl_resume_sweep(void) { dtl_host_pause = 0; dt_sweep_fresh = false; sweep_mode |= SWEEP_ENABLE; }
+// As main.c's cmd_scan: one sweep of the PC program's own frequencies and point count into
+// measured[] (frequency0 and frequency1 are left alone), then sweeping paused. Lite's cmd_scan
+// also marks measured[] as no longer the screen's sweep.
+static void sim_scan(freq_t start, freq_t stop, int points) {
+  sweep_points = points;
+  for (int i = 0; i < points; i++) {
+    double f = points > 1 ? start + (double)(stop - start) * i / (points - 1) : start;
+    double complex g = (cal_status & CALSTAT_APPLY) ? part_gamma(attached, f) : raw_reading(attached, f);
+    measured[0][i][0] = creal(g); measured[0][i][1] = cimag(g);
+  }
+  sweep_mode &= ~SWEEP_ENABLE;
+  dt_sweep_fresh = false;
+  dtl_host_paused(DTL_HOST_SCAN);
+}
+// The console as main.c runs it (VNAShell_executeLine): each command marks the console busy
+// while it runs, and the time it began and ended. A command takes `ms`, the sweep thread
+// running meanwhile.
+#define HOST_CMD(ms, body) do { dtl_host_command(true); body; loop_ms(ms); dtl_host_command(false); } while (0)
+static float sim_data[SWEEP_POINTS_MAX][2];    // what the last `data 0` printed
+static void sim_cmd_scan(freq_t a, freq_t b, int n) { HOST_CMD(300, sim_scan(a, b, n)); }
+static void sim_cmd_data(void) { HOST_CMD(50, memcpy(sim_data, measured[0], sizeof sim_data)); }
+static void sim_cmd_pause(void) { HOST_CMD(10, (sweep_mode &= ~SWEEP_ENABLE, dtl_host_paused(DTL_HOST_HOLD))); }
+static void sim_cmd_freq(freq_t f) { HOST_CMD(10, (sweep_mode &= ~SWEEP_ENABLE, frequency0 = frequency1 = f, dt_sweep_fresh = false, dtl_host_paused(DTL_HOST_HOLD))); }
+static void sim_cmd_resume(void) { HOST_CMD(10, dtl_resume_sweep()); }
+static void sim_cmd_version(void) { HOST_CMD(10, (void)0); }
+// usbcfg.c: the PC closes the port (DTR drops), or USB is unplugged or suspended
+static void sim_port_close(void) { if (dtl_host_pause) dtl_host_gone = true; }
+#define PAUSED() (!(sweep_mode & SWEEP_ENABLE))
 static void shot(const char *name) {
   char path[256]; snprintf(path, sizeof path, "out_lite/%02d_%s.ppm", ++shot_n, name);
   FILE *f = fopen(path, "wb"); fprintf(f, "P6 %d %d 255\n", SIM_W, SIM_H); fwrite(fb, 1, sizeof fb, f); fclose(f);
@@ -479,6 +541,19 @@ int main(int argc, char **argv) {
   attached = PART_OPEN; keyl("MEASURE"); expect("an OPEN at the SHORT step is caught", L.cal_warn == 1 && L.cal_step == 1);
   attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
   expect("calibrated and saved", L.view == LV_CAL_DONE && !L.cal_bad && slot_used[0]); screen("cal_done");
+  printf("1a2. The same part twice, then IGNORE: no calibration may be saved from it\n");
+  { bool keep = slot_used[0]; properties_t ks = slots[0];
+    slot_used[0] = false;
+    long_push(); L.sel = LM_CAL; push(); push();
+    attached = PART_OPEN; keyl("MEASURE"); attached = PART_OPEN; keyl("MEASURE");
+    expect("OPEN again on the SHORT step is caught", L.cal_warn == 1 && L.cal_step == 1);
+    keyl("IGNORE"); expect("IGNORE goes on to the LOAD step", L.cal_step == 2 && !L.cal_warn);
+    attached = PART_LOAD; keyl("MEASURE");
+    expect("the LOAD step refuses it: OPEN and SHORT read alike", L.view == LV_CAL_STEP && L.cal_warn == 5 && !slot_used[0]);
+    keyl("REDO"); expect("REDO starts again from the OPEN step", L.cal_step == 0 && !L.cal_warn);
+    attached = PART_OPEN; keyl("MEASURE"); attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
+    expect("then a correct calibration saves", L.view == LV_CAL_DONE && slot_used[0]);
+    slots[0] = ks; slot_used[0] = keep; }
   printf("1b. A unit with a small raw signal (issue #45): the right parts give no warning\n");
   {
     bool keep = slot_used[0];
@@ -558,6 +633,12 @@ int main(int argc, char **argv) {
   L.view = LV_BANDS; L.sel = 5; push();
   loop_once(); loop_once();
   expect("20m open", L.view == LV_CHECK && dt_band == 5 && L.have);
+  // One firmware pass: the 20m sweep completes, the band steps up in ui_process(), and draw_all()
+  // runs before any 17m sweep (main.c: sweep, ui_process, draw_all)
+  dt_sweep_fresh = true; l_band_step(1); dt_ui_draw(REDRAW_PLOT);
+  expect("17m shows no result from the 20m sweep", dt_band == 6 && !L.have);
+  loop_once(); expect("17m's own sweep is analysed", L.have);
+  l_band_step(-1); loop_once(); loop_once(); expect("back on 20m", dt_band == 5 && L.have);
   screen("check_20m");
   res[0].fr = 14.19e6; live_check("check"); screen("check_on_target");
   res[0].fr = 13.70e6; live_check("check, dip below band");
@@ -673,8 +754,27 @@ int main(int argc, char **argv) {
       printf("     Tune held 5 s: %d steps\n", n);
       expect("held 5 s in Tune: speeds up (more than 50 steps)", n > 50); }
     long_push(); L.sel = LM_CHECK; push(); loop_once();
-    { int b = dt_band, sv = config_saves; jog_hold(1, 2000);
-      expect("Antenna Check band: no repeat (each band is saved)", dt_band == (b + 1) % DT_BAND_COUNT && config_saves <= sv + 1); }
+    {
+      l_open_band(11); l_go(LV_CHECK, 0); loop_once(); loop_once(); // 2 m
+      int sv = config_saves;
+      freq_t t = dt_target_freq, start = frequency0, stop = frequency1;
+      jog(1);
+      expect("2m jog increases target without changing band", dt_band == 11 && dt_target_freq > t);
+      live_check("2m jog redraw");
+      jog(-1);
+      expect("2m reverse jog returns to target", dt_target_freq == t);
+      jog_hold(1, 1400);
+      expect("2m held jog advances repeatedly", dt_target_freq > t + (dt_band_hi(11) - dt_band_lo(11)) / 50);
+      dt_target_freq = stop - 1; jog(1); jog(1);
+      expect("upper edge clamps without changing band", dt_target_freq == stop && dt_band == 11);
+      dt_target_freq = start + 1; jog(-1); jog(-1);
+      expect("lower edge clamps without changing band", dt_target_freq == start && dt_band == 11);
+      expect("jog preserves sweep and flash", config_saves == sv && frequency0 == start && frequency1 == stop);
+      keyl("BAND+");
+      expect("touch BAND+ still changes band once", dt_band == 12 && config_saves == sv + 1);
+      keyl("BAND-");
+      expect("touch BAND- returns to 2m", dt_band == 11);
+    }
     long_push(); L.sel = LM_CABLE; push();
     { int c = L_CFG_COAX, sv = config_saves;
       jog_hold(1, 2000);
@@ -983,7 +1083,7 @@ int main(int argc, char **argv) {
     slot_used[3] = false; attached = PART_ANTENNA;
     l_go(LV_MENU, 0); L.sel = LM_CAL; push(); jog(1); jog(1); jog(1);
     expect("ADS-B is the fourth range", L.view == LV_CAL_SETUP && L.sel == 3); screen("adsb_cal_setup");
-    push(); expect("ADS-B cal sweeps 940-1120 MHz", frequency0 == 940000000U && frequency1 == 1120000000U);
+    push(); expect("ADS-B/23cm cal sweeps 940-1300 MHz", frequency0 == 940000000U && frequency1 == 1300000000U);
     attached = PART_OPEN; keyl("MEASURE"); attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
     expect("saved to slot 3", L.view == LV_CAL_DONE && !L.cal_bad && slot_used[3]);
     attached = PART_ANTENNA; l_open_band(25); l_go(LV_CHECK, 0); loop_once(); loop_once();
@@ -1117,6 +1217,182 @@ int main(int argc, char **argv) {
     screen("check_from_hf");
   }
 #endif
+  printf("14. A number that becomes HIGH leaves nothing of the number behind (issue #210)\n");
+  {
+    // "HIGH" is drawn in the big font, which is shorter than the huge digits it replaces: the lower
+    // half of the old number stayed on screen under the word until the next full redraw
+    attached = PART_ANTENNA; res[0].fr = 14.19e6; res[0].rr = 55; res[0].q = 12;
+    L.view = LV_BANDS; L.sel = 5; push(); loop_once(); loop_once();
+    expect("Antenna Check on 20m, reading a number", L.view == LV_CHECK && L.have);
+    res[0].rr = 2000; live_check("Antenna Check, the number becomes HIGH");
+    res[0].rr = 55;   live_check("Antenna Check, HIGH becomes a number");
+    long_push(); L.sel = LM_TUNE; push(); loop_once(); loop_once();
+    expect("Tune Mode, reading a number", L.view == LV_TUNE && L.tune_swr > 0 && L.tune_swr < 10.0f);
+    res[0].rr = 2000; live_check("Tune Mode, the number becomes HIGH");
+    expect("the reading is 10 or more", !(L.tune_swr < 10.0f));
+    res[0].rr = 55;   live_check("Tune Mode, HIGH becomes a number");
+    attached = PART_NOTHING; live_check("Tune Mode, nothing connected");
+    attached = PART_ANTENNA; live_check("Tune Mode, the antenna is back");
+    long_push();
+  }
+  printf("15. A PC program's scan pauses sweeping: a key on the unit starts it again (issue #174)\n");
+  {
+    attached = PART_LOAD;                            // a reading that is not "No load" (SWR near 1)
+    l_go(LV_MENU, 0); L.sel = LM_CHECK; push(); loop_once(); loop_once();
+    expect("Antenna Check is live before the scan", L.view == LV_CHECK && L.have);
+    int band = dt_band, pts = sweep_points; float swr0 = L.res.swr;
+    sim_cmd_scan(143100000, 143100000, 21);              // the command in issue #174
+    for (int i = 0; i < 3; i++) loop_once();
+    expect("with no key, within DTL_HOST_IDLE_MS, sweeping stays paused (a PC program keeps its pause)", !(sweep_mode & SWEEP_ENABLE));
+    keyl("BAND+"); keyl("BAND-"); for (int i = 0; i < 3; i++) loop_once();
+    expect("Antenna Check: a key starts sweeping again", (sweep_mode & SWEEP_ENABLE) != 0);
+    expect("Antenna Check: its band is swept again, at its own point count", dt_band == band && sweep_points == pts && L.have);
+    expect("Antenna Check reads the LOAD before the scan", swr0 < 1.5f);
+    expect("Antenna Check: it reads as before the scan", fabsf(L.res.swr - swr0) < 0.05f);
+    // The same in Tune Mode, after a scan of 3 points (as the VNA Air sends, issue #56)
+    long_push(); L.sel = LM_TUNE; push(); loop_once(); loop_once();
+    float t0 = L.tune_swr; freq_t tf = L.tune_f;
+    sim_cmd_scan(1000000, 2000000, 3);
+    for (int i = 0; i < 3; i++) loop_once();
+    keyl("+"); keyl("-"); for (int i = 0; i < 3; i++) loop_once();
+    expect("Tune Mode: a key starts sweeping again at the tune frequency",
+           (sweep_mode & SWEEP_ENABLE) && L.tune_f == tf && frequency0 == tf && frequency1 == tf && sweep_points == SWEEP_POINTS_MIN);
+    expect("Tune Mode: it reads as before the scan", fabsf(L.tune_swr - t0) < 0.05f);
+#ifdef DT_LITE_SMITH
+    long_push(); L.sel = LM_SMITH; push(); loop_once(); loop_once();
+    sim_cmd_scan(143100000, 143100000, 21);
+    for (int i = 0; i < 3; i++) loop_once();
+    jog(1); for (int i = 0; i < 3; i++) loop_once();
+    expect("Smith chart: the jog starts sweeping again on its band", (sweep_mode & SWEEP_ENABLE) && sweep_points == pts && L.have);
+#endif
+    attached = PART_ANTENNA; l_go(LV_MENU, 0);
+  }
+  printf("16. Lite starts sweeping again by itself once the PC program is done with it (issue #174)\n");
+  {
+    attached = PART_LOAD;
+    l_go(LV_MENU, 0); L.sel = LM_CHECK; push(); loop_once(); loop_once();
+    int band = dt_band, pts = sweep_points; float swr0 = L.res.swr;
+    // a: `scan`, then nothing: sweeping starts again after DTL_HOST_IDLE_MS, on the screen's band
+    sim_cmd_scan(143100000, 143100000, 21);
+    loop_ms(DTL_HOST_IDLE_MS - 1000);
+    expect("scan: paused while the console was idle for less than DTL_HOST_IDLE_MS", PAUSED() && !L.have);
+    loop_ms(1500);
+    expect("scan: sweeping starts again by itself once the console has been idle DTL_HOST_IDLE_MS", !PAUSED() && dtl_host_pause == 0);
+    loop_once();
+    expect("scan: Antenna Check sweeps its band again, at its own point count, and reads as before",
+           dt_band == band && sweep_points == pts && L.have && fabsf(L.res.swr - swr0) < 0.05f);
+    // b: NanoVNA-Saver: `scan` (or `scan ... 0b001`), then `frequencies`, `data 0`, `data 1`, sweep
+    // after sweep, a command every few hundred ms. The pause holds throughout and every `data`
+    // still prints the scan's points, never Lite's band; only after the last one does Lite sweep.
+    attached = PART_ANTENNA;                       // reads differently at the scan's and the band's frequencies
+    int held = 1, same = 1;
+    for (int sweep = 0; sweep < 8; sweep++) {
+      sim_cmd_scan(7000000, 7300000, 11);
+      float want[SWEEP_POINTS_MAX][2]; memcpy(want, measured[0], sizeof want);
+      loop_ms(200); sim_cmd_version();             // `frequencies`
+      loop_ms(200); sim_cmd_data(); same &= !memcmp(sim_data, want, 11 * sizeof want[0]);
+      loop_ms(200); sim_cmd_data(); same &= !memcmp(sim_data, want, 11 * sizeof want[0]);
+      held &= PAUSED() && sweep_points == 11;
+      loop_ms(1500);                               // Saver draws, then the next sweep
+      held &= PAUSED();
+    }
+    expect("Saver-style host: the pause holds for 8 sweeps of scan, frequencies, data 0, data 1", held);
+    expect("Saver-style host: every data read prints the scan's points", same);
+    attached = PART_LOAD;
+    loop_ms(DTL_HOST_IDLE_MS + 500);
+    expect("Saver-style host: once it stops, Lite sweeps its band again", !PAUSED() && dt_band == band && sweep_points == pts && L.have);
+    // c: a command that takes longer than DTL_HOST_IDLE_MS (a long `scan`) does not lose the pause
+    sim_cmd_scan(143100000, 143100000, 21);
+    HOST_CMD(DTL_HOST_IDLE_MS + 3000, (void)0);
+    expect("a command longer than DTL_HOST_IDLE_MS keeps the pause while it runs", PAUSED());
+    loop_ms(DTL_HOST_IDLE_MS + 500);
+    expect("... and Lite sweeps again DTL_HOST_IDLE_MS after it ended", !PAUSED());
+    // d: an explicit `pause` holds, however long, until `resume`
+    sim_cmd_pause();
+    loop_ms(60000);
+    expect("pause: still paused after 60 s with no command", PAUSED() && dtl_host_pause == DTL_HOST_HOLD);
+    sim_cmd_scan(143100000, 143100000, 21);        // a `scan` while paused keeps the pause
+    loop_ms(DTL_HOST_IDLE_MS * 3);
+    expect("pause, then scan: the pause still holds", PAUSED() && dtl_host_pause == DTL_HOST_HOLD);
+    sim_cmd_resume(); loop_once();
+    expect("pause ... resume: sweeping again, Lite's band read", !PAUSED() && dtl_host_pause == 0 && L.have);
+    // e: `pause` or `freq`, then the PC lets go of the port: Lite sweeps again
+    sim_cmd_pause(); loop_ms(10000);
+    sim_port_close(); loop_once(); loop_once();
+    expect("pause, then the port closed: Lite sweeps its band again", !PAUSED() && dt_band == band && sweep_points == pts && L.have);
+    sim_cmd_freq(10000000); loop_ms(30000);
+    expect("freq: the CW frequency holds while the port is open", PAUSED() && frequency0 == 10000000);
+    sim_port_close(); loop_once(); loop_once();
+    expect("freq, then the port closed: Lite sweeps its band again", !PAUSED() && dt_band == band && sweep_points == pts && L.have);
+    sim_cmd_scan(143100000, 143100000, 21); sim_port_close(); loop_once();
+    expect("scan, then the port closed: Lite sweeps again without waiting", !PAUSED());
+    // f: a port closed while Lite was sweeping does not end a later pause
+    sim_port_close(); dtl_host_gone = true;        // (as if it raced a pause)
+    sim_cmd_pause(); loop_ms(10000);
+    expect("a port closed before the pause does not end it", PAUSED());
+    sim_cmd_resume(); loop_once();
+    attached = PART_ANTENNA; l_go(LV_MENU, 0);
+  }
+  printf("17. Every band in the list has a calibration range that covers it (issue #281: 23cm)\n");
+  for (int i = 0; i < DT_BAND_COUNT; i++) {
+    bool in = false;
+    for (int r = 0; r < L_CAL_PRESETS; r++) in |= l_cal_ranges[r].lo <= dt_bands[i].lo && dt_bands[i].hi <= l_cal_ranges[r].hi;
+    char m[96]; snprintf(m, sizeof m, "%s is inside a calibration range", dt_bands[i].name);
+    expect(m, in);
+  }
+  printf("18. Custom range: type a start and an end, measure it, calibrate it (4m and the like)\n");
+  {
+    for (int i = 0; i < SAVEAREA_MAX; i++) slot_used[i] = false;
+    dt_custom_lo = dt_custom_hi = 0; attached = PART_ANTENNA;
+    // a VHF/UHF calibration, so a range inside it can be measured before it has its own
+    l_go(LV_CAL_SETUP, 1); push(); attached = PART_OPEN; keyl("MEASURE"); attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
+    expect("a VHF/UHF calibration in slot 1", L.view == LV_CAL_DONE && slot_used[1]);
+    attached = PART_ANTENNA;
+    l_go(LV_BANDS, DT_BAND_CUSTOM); screen("custom_bands_unset");
+    expect("the last band is Custom, asking for a range", !strcmp(l_band_label(DT_BAND_CUSTOM), "Custom") && !strcmp(l_band_value(DT_BAND_CUSTOM), "TYPE A RANGE"));
+    l_open_band(DT_BAND_COUNT - 1); l_band_step(1); expect("with no range, BAND+ skips Custom", dt_band == 0);
+    l_go(LV_BANDS, DT_BAND_CUSTOM);
+    push(); expect("OPEN asks for the start", L.view == LV_KEYPAD && L.kp_target == 2); screen("custom_start");
+    l_kp_press('7'); l_kp_press('0'); keyl("MHz");
+    expect("then the end", L.view == LV_KEYPAD && L.kp_target == 3 && L.kp_lo == 70000000U);
+    l_kp_press('6'); l_kp_press('9'); keyl("MHz");
+    expect("an end below the start is refused", L.view == LV_KEYPAD && L.kp_err != NULL); screen("custom_end_low");
+    l_kp_press('<'); l_kp_press('<'); l_kp_press('7'); l_kp_press('0'); l_kp_press('.'); l_kp_press('5'); keyl("MHz");
+    expect("Antenna Check opens on it", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo == 70000000U && dt_custom_hi == 70500000U);
+    expect("swept exactly as typed", frequency0 == 70000000U && frequency1 == 70500000U);
+    expect("measured with the VHF/UHF calibration", dt_band_cal_slot(DT_BAND_CUSTOM) == 1 && l_cal_ok());
+    expect("kept in the last slot, not yet calibrated", slot_used[L_CUSTOM_SLOT] && slots[L_CUSTOM_SLOT]._reserved == DT_CAL_CUSTOM &&
+           !(slots[L_CUSTOM_SLOT]._cal_status & CALSTAT_APPLY) && slots[L_CUSTOM_SLOT]._frequency0 == 70000000U);
+    loop_once(); loop_once(); screen("custom_check");
+    dt_custom_lo = dt_custom_hi = 0; l_custom_load();
+    expect("after switching off and on it is still there", dt_custom_lo == 70000000U && dt_custom_hi == 70500000U);
+    l_open_band(DT_BAND_COUNT - 1); l_band_step(1);
+    expect("BAND+ from the last preset goes to Custom", dt_band == DT_BAND_CUSTOM);
+    l_band_step(1); expect("and on to the first band", dt_band == 0);
+    l_go(LV_CAL_SETUP, L_CAL_PRESETS); screen("custom_cal_setup");
+    expect("Calibrate has a Custom row with the range", !strcmp(l_cal_label(L_CAL_PRESETS), "Custom") && !strncmp(l_cal_value(L_CAL_PRESETS), "70.000-70.500", 13));
+    push(); expect("its calibration sweeps the range", L.view == LV_CAL_STEP && frequency0 == 70000000U && frequency1 == 70500000U);
+    attached = PART_OPEN; keyl("MEASURE"); attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
+    expect("saved in the last slot, as the custom range", L.view == LV_CAL_DONE && !L.cal_bad && slots[L_CUSTOM_SLOT]._reserved == DT_CAL_CUSTOM &&
+           (slots[L_CUSTOM_SLOT]._cal_status & CALSTAT_APPLY));
+    attached = PART_ANTENNA; l_open_band(DT_BAND_CUSTOM);
+    expect("Custom now uses its own calibration", dt_band_cal_slot(DT_BAND_CUSTOM) == L_CUSTOM_SLOT);
+    l_open_band(11); expect("2m keeps the VHF/UHF one", dt_band_cal_slot(11) == 1);
+    // the same range typed again keeps its calibration; CHANGE on the Custom row types a new one
+    l_go(LV_BANDS, DT_BAND_CUSTOM); screen("custom_bands_set");
+    expect("the strip says what CHANGE does", !strcmp(sim_keys[2], "CHANGE"));
+    keyl("CHANGE"); expect("CHANGE asks for the start", L.view == LV_KEYPAD && L.kp_target == 2);
+    l_kp_press('7'); l_kp_press('0'); keyl("MHz"); l_kp_press('7'); l_kp_press('0'); l_kp_press('.'); l_kp_press('5'); keyl("MHz");
+    expect("the same range keeps its calibration", (slots[L_CUSTOM_SLOT]._cal_status & CALSTAT_APPLY) && dt_band_cal_slot(DT_BAND_CUSTOM) == L_CUSTOM_SLOT);
+    // a calibration imported from stock in the last slot: asked before it is replaced
+    slots[L_CUSTOM_SLOT]._reserved = DT_CAL_IMPORTED;
+    l_kp_open(2); l_kp_press('5'); l_kp_press('0'); keyl("MHz"); l_kp_press('5'); l_kp_press('4'); keyl("MHz");
+    expect("first press: asks", L.view == LV_KEYPAD && L.kp_armed && slots[L_CUSTOM_SLOT]._reserved == DT_CAL_IMPORTED); screen("custom_replace");
+    keyl("MHz"); expect("second press: replaced", L.view == LV_CHECK && slots[L_CUSTOM_SLOT]._reserved == DT_CAL_CUSTOM && dt_custom_lo == 50000000U);
+    l_go(LV_MENU, 0);
+  }
+  { char m[128]; snprintf(m, sizeof m, "every character drawn is in its font (missing: \"%s\")", l_missing_ch);
+    expect(m, l_missing == 0); }
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

@@ -20,8 +20,12 @@ echo.
 if not exist "dfu-util.exe" (
   echo   dfu-util.exe is missing from this folder.
   echo   Unzip the whole kit into one folder and run install.bat from there.
+  echo   If you did, your antivirus may have removed it: see README.txt.
   goto :end
 )
+
+rem A dfu-util left running by an earlier try still holds the H: stop it.
+taskkill /f /im dfu-util.exe >nul 2>&1
 
 rem ---- Which file -----------------------------------------------------------
 set "FW_STD="
@@ -111,12 +115,39 @@ for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss
 if not defined TS set "TS=%RANDOM%"
 set "BACKUP=h-backup-%TS%.bin"
 echo   Step 1 of 2: backing up what is on the H now to %BACKUP%
+echo   This takes a few seconds. If it is still here after a minute, nothing
+echo   has been changed yet: close this window and see README.txt, under
+echo   "If the install stops partway".
+rem An earlier try that stopped partway can leave the H's update mode in the
+rem middle of a command ("dfuDNBUSY", issue #305). dfu-util 0.11 does not wait
+rem for that, so its next request is refused (LIBUSB_ERROR_PIPE). Each start of
+rem dfu-util asks the H's status, which can move it on, so the backup, which
+rem only reads, is tried up to 3 times. If it stays stuck, only switching the
+rem H off clears it.
+set "BTRY=0"
+:backup_try
+set /a BTRY+=1
+if exist "%BACKUP%" del "%BACKUP%" >nul 2>&1
 dfu-util.exe -d 0483:df11 -a 0 -s 0x08000000:131072 -U "%BACKUP%" > "%TEMP%\dipstick_backup.txt" 2>&1
 set "BSIZE=0"
 if exist "%BACKUP%" for %%A in ("%BACKUP%") do set "BSIZE=%%~zA"
+set "BSTUCK="
+findstr /c:"dfuDNBUSY" /c:"LIBUSB_ERROR_PIPE" "%TEMP%\dipstick_backup.txt" >nul 2>&1 && set "BSTUCK=1"
+if not "%BSIZE%"=="131072" if defined BSTUCK if %BTRY% lss 3 (
+  echo   The H is still busy from an earlier try. Trying again...
+  >nul ping -n 3 127.0.0.1
+  goto :backup_try
+)
 if not "%BSIZE%"=="131072" (
+  if exist "%BACKUP%" del "%BACKUP%" >nul 2>&1
   echo.
   echo   The backup did not complete, so nothing was installed. Your H is unchanged.
+  if defined BSTUCK (
+    echo   The H's update mode is stuck from an earlier try that stopped
+    echo   partway. Only switching it off clears that: switch the H off, take
+    echo   the cable out and wait 10 seconds. Then put it back in update mode
+    echo   and run install.bat again.
+  )
   echo   What dfu-util said:
   type "%TEMP%\dipstick_backup.txt"
   goto :help
@@ -126,13 +157,14 @@ echo.
 
 rem ---- Install --------------------------------------------------------------
 echo   Step 2 of 2: installing %FW%
-echo   Don't unplug the H until this says it is done.
-dfu-util.exe -d 0483:df11 -a 0 -s 0x08000000:leave -D "%FW%" > "%TEMP%\dipstick_flash.txt" 2>&1
-findstr /c:"File downloaded successfully" "%TEMP%\dipstick_flash.txt" >nul
-if errorlevel 1 (
+echo   Don't unplug the H until this says it is done. It takes up to a minute;
+echo   the dots show it is still working.
+call :flash "%FW%" "%TEMP%\dipstick_flash.txt"
+if "%FLASH%"=="fail" (
   echo.
   echo   The install did not finish. The H can always be flashed again:
-  echo   put it back in update mode and run install.bat once more.
+  echo   unplug it, switch it off, put it back in update mode and run
+  echo   install.bat once more.
   echo   What dfu-util said:
   type "%TEMP%\dipstick_flash.txt"
   goto :help
@@ -143,8 +175,13 @@ echo  ==========================================================
 echo   Done. DipStick Lite is installed.
 echo  ==========================================================
 echo.
-echo   The H restarts by itself. If the screen stays dark, unplug it and
-echo   switch it off and on.
+if "%FLASH%"=="stuck" (
+  echo   DipStick Lite was written, but the H did not restart by itself.
+  echo   Unplug it, then switch it off and on.
+) else (
+  echo   The H restarts by itself. If the screen stays dark, unplug it and
+  echo   switch it off and on.
+)
 echo.
 echo   Next:
 echo     1. Settings ^> Generator: check it matches the chip in your H
@@ -158,6 +195,16 @@ goto :end
 
 :help
 echo.
+echo   If it stopped partway, try one of these:
+echo     - Plug the H in through a USB hub and run install.bat again. Some
+echo       newer computers find the H but then lose the transfer partway,
+echo       and a hub between the computer and the H usually fixes that.
+echo     - Or install from your browser, in Chrome or Edge, at
+echo       https://nanovna-dipstick.com - made by RaveOfTheWaves of the
+echo       DipStick team and still in beta. It backs up the H first.
+echo       VU22DX's web installer at https://ds.vu22dx.com works too. It is
+echo       not part of DipStick, but it installs the same release files.
+echo.
 echo   Need help? Open an issue at
 echo     https://github.com/HamRadioDude/NanoVNA-DipStick/issues
 echo   with your hardware version and the text above (copy and paste it).
@@ -166,3 +213,47 @@ echo   with your hardware version and the text above (copy and paste it).
 echo.
 pause
 endlocal
+goto :eof
+
+rem ---- :flash FILE LOG -------------------------------------------------------
+rem Writes FILE with dfu-util, which runs in the background so this window can
+rem show it is still working and so it can't wait for ever. dfu-util prints
+rem "File downloaded successfully" once every byte is written, and only then asks
+rem the H to restart ("leave"). On some PCs that last request never comes back
+rem (issue #286), so if dfu-util is still running %FW_GRACE% s after that line,
+rem or %FW_LIMIT% s in all, it is stopped.
+rem Sets FLASH to ok, stuck (written, but dfu-util had to be stopped) or fail.
+:flash
+set "FLASH=fail"
+set "FW_KILLED="
+set "FLOG=%~2"
+set /a "FW_T=0, FW_OKT=-1, FW_GRACE=15, FW_LIMIT=180"
+if exist "%FLOG%" del "%FLOG%" >nul 2>&1
+start "" /b dfu-util.exe -d 0483:df11 -a 0 -s 0x08000000:leave -D "%~1" > "%FLOG%" 2>&1
+<nul set /p "=  Working "
+:flash_wait
+>nul ping -n 2 127.0.0.1
+set /a FW_T+=1
+tasklist /nh /fi "imagename eq dfu-util.exe" 2>nul | find /i "dfu-util.exe" >nul
+if errorlevel 1 goto :flash_end
+<nul set /p "=."
+if !FW_OKT! lss 0 (
+  findstr /c:"File downloaded successfully" "%FLOG%" >nul 2>&1
+  if not errorlevel 1 set /a FW_OKT=FW_T
+)
+if !FW_OKT! geq 0 (
+  set /a "FW_AFTER=FW_T-FW_OKT"
+  if !FW_AFTER! geq !FW_GRACE! goto :flash_kill
+)
+if !FW_T! geq !FW_LIMIT! goto :flash_kill
+goto :flash_wait
+:flash_kill
+set "FW_KILLED=1"
+taskkill /f /im dfu-util.exe >nul 2>&1
+>nul ping -n 3 127.0.0.1
+:flash_end
+echo.
+findstr /c:"File downloaded successfully" "%FLOG%" >nul 2>&1
+if errorlevel 1 exit /b
+if defined FW_KILLED (set "FLASH=stuck") else set "FLASH=ok"
+exit /b
