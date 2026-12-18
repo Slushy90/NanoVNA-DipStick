@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NanoVNA screen capture</title>
+<style>
+  :root { --bg:#111; --panel:#1d1d1d; --key:#2c2c2c; --text:#eee; --muted:#9a9a9a; --accent:#ffc800; --warn:#ff8a1e; --good:#2fd35a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; }
+  header { background:var(--accent); color:#000; font-weight:700; padding:10px 14px; letter-spacing:.03em; }
+  main { max-width:720px; margin:0 auto; padding:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  button { flex:1 1 30%; min-height:56px; font:700 17px system-ui, sans-serif; border:0; border-radius:6px; background:var(--key); color:var(--text); }
+  button.primary { background:var(--accent); color:#000; }
+  button:disabled { opacity:.35; }
+  #status { min-height:1.4em; color:var(--muted); margin:8px 0; }
+  #status.err { color:var(--warn); }
+  #status.ok { color:var(--good); }
+  .shot { background:#000; border:1px solid #333; border-radius:6px; display:flex; justify-content:center; padding:6px; }
+  canvas { width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
+  details { background:var(--panel); border-radius:6px; padding:8px 12px; margin-top:14px; color:var(--muted); }
+  summary { color:var(--text); font-weight:600; }
+  label { display:flex; align-items:center; gap:8px; margin:8px 0; color:var(--text); }
+  select, input[type=checkbox] { font-size:16px; }
+  p.small { font-size:14px; }
+</style>
+</head>
+<body>
+<header>NANOVNA SCREEN CAPTURE</header>
+<main>
+  <div class="row">
+    <button id="connect">CONNECT</button>
+    <button id="capture" class="primary" disabled>CAPTURE</button>
+  </div>
+  <div id="status">Plug the NanoVNA into this phone or PC, then CONNECT.</div>
+  <div class="shot"><canvas id="screen" width="320" height="240"></canvas></div>
+  <div class="row">
+    <button id="save" disabled>SAVE PNG</button>
+    <button id="share" disabled>SHARE</button>
+  </div>
+  <details>
+    <summary>Options</summary>
+    <label>Screen
+      <select id="size">
+        <option value="320x240">2.8" (NanoVNA-H, 320 x 240)</option>
+        <option value="480x320">4" (NanoVNA-H4, 480 x 320)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="rotate"> Turn a quarter turn (portrait firmware: official DipStick Lite)</label>
+    <label><input type="checkbox" id="swap"> Swap colour bytes (if the colours look wrong)</label>
+  </details>
+  <details>
+    <summary>How it works</summary>
+    <p class="small">The page talks to the NanoVNA over USB as a serial port (Web Serial) and sends the
+    firmware's own <code>capture</code> command, which reads the screen back pixel by pixel. Nothing is
+    installed on the NanoVNA and nothing leaves this device.</p>
+    <p class="small"><b>Android:</b> Chrome 148 or newer (not Samsung Internet or Firefox), and a USB OTG
+    adapter or cable on the phone end. A USB-A OTG adapter is the most reliable. <b>PC:</b> Chrome or Edge.
+    <b>iPhone:</b> not possible (iOS gives browsers no USB serial).</p>
+    <p class="small">Close NanoVNA-Saver or any other program using the NanoVNA first: only one can have the port.</p>
+  </details>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const status = (t, cls) => { const s = $("status"); s.textContent = t; s.className = cls || ""; };
+let port = null, reader = null, rx = new Uint8Array(0), waiters = [];
+const opts = JSON.parse(localStorage.getItem("nvcap") || "{}");
+for (const k of ["size", "rotate", "swap"]) {
+  const el = $(k);
+  if (k in opts) { if (el.type === "checkbox") el.checked = opts[k]; else el.value = opts[k]; }
+  el.addEventListener("change", () => { opts[k] = el.type === "checkbox" ? el.checked : el.value; try { localStorage.setItem("nvcap", JSON.stringify(opts)); } catch (e) {} });
+}
+
+if (!("serial" in navigator)) {
+  status("This browser has no USB serial (Web Serial). Use Chrome on Android (148 or newer), or Chrome or Edge on a PC.", "err");
+  $("connect").disabled = true;
+}
+
+// Everything the NanoVNA sends goes into rx; capture() waits on it
+async function readLoop() {
+  while (port && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const n = new Uint8Array(rx.length + value.length);
+        n.set(rx); n.set(value, rx.length); rx = n;
+        waiters.forEach(w => w());
+      }
+    } catch (e) { break; } finally { reader.releaseLock(); }
+  }
+  setConnected(false);
+}
+function waitFor(test, ms) {
+  return new Promise((resolve, reject) => {
+    const check = () => { const r = test(); if (r !== false) { cleanup(); resolve(r); } };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, ms);
+    const cleanup = () => { clearTimeout(timer); waiters = waiters.filter(w => w !== check); };
+    waiters.push(check); check();
+  });
+}
+function indexOf(hay, needle, from = 0) {
+  outer: for (let i = from; i <= hay.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+    return i;
+  }
+  return -1;
+}
+const enc = new TextEncoder();
+async function send(t) { const w = port.writable.getWriter(); await w.write(enc.encode(t)); w.releaseLock(); }
+
+function setConnected(on) {
+  $("capture").disabled = !on;
+  $("connect").textContent = on ? "DISCONNECT" : "CONNECT";
+  if (!on && port) { port = null; status("Disconnected."); }
+}
+
+$("connect").onclick = async () => {
+  if (port) { try { await reader.cancel(); await port.close(); } catch (e) {} setConnected(false); return; }
+  try {
+    try { port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0483 }] }); }
+    catch (e) { if (e.name === "NotFoundError") throw e; port = await navigator.serial.requestPort(); }
+    await port.open({ baudRate: 115200 });
+    rx = new Uint8Array(0);
+    readLoop();
+    setConnected(true);
+    status("Connected. Put the screen you want on the NanoVNA, then CAPTURE.", "ok");
+  } catch (e) {
+    port = null;
+    status(e.name === "NotFoundError" ? "No NanoVNA chosen. Is it plugged in (OTG adapter on the phone end) and switched on?" : "Could not open it: " + e.message + ". Close other programs using it and try again.", "err");
+  }
+};
+
+$("capture").onclick = async () => {
+  const [W, H] = $("size").value.split("x").map(Number), N = W * H * 2;
+  $("capture").disabled = true;
+  status("Reading the screen...");
+  try {
+    // Clear anything half-sent, wait for the prompt, then ask for the screen
+    await send("\r");
+    try { await waitFor(() => indexOf(rx, enc.encode("ch> ")) >= 0 || false, 700); } catch (e) {}
+    await new Promise(r => setTimeout(r, 60));
+    rx = new Uint8Array(0);
+    await send("capture\r");
+    const echo = enc.encode("capture\r\n");
+    const start = await waitFor(() => { const i = indexOf(rx, echo); return i >= 0 ? i + echo.length : false; }, 3000);
+    await waitFor(() => rx.length >= start + N || false, 15000);
+    draw(rx.subarray(start, start + N), W, H);
+    rx = new Uint8Array(0);
+    $("save").disabled = $("share").disabled = false;
+    status("Captured " + new Date().toLocaleTimeString() + ".", "ok");
+  } catch (e) {
+    status(e.message === "timeout" ? "No picture came back. Is \"PC link\" set to USB in Settings? Try again." : "Capture failed: " + e.message, "err");
+  }
+  $("capture").disabled = !port;
+};
+
+// RGB565, big-endian as the firmware sends it (its RGB565 macro keeps colours byte-swapped)
+function draw(px, W, H) {
+  const rot = $("rotate").checked, swap = $("swap").checked;
+  const c = $("screen"), cw = rot ? H : W, ch = rot ? W : H;
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d"), img = ctx.createImageData(cw, ch), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 2;
+    const v = swap ? (px[i + 1] << 8) | px[i] : (px[i] << 8) | px[i + 1];
+    const r = (v >> 11) & 31, g = (v >> 5) & 63, b = v & 31;
+    // portrait firmware draws with the screen turned: undo it (a quarter turn clockwise)
+    const ox = rot ? H - 1 - y : x, oy = rot ? x : y, o = (oy * cw + ox) * 4;
+    d[o] = (r << 3) | (r >> 2); d[o + 1] = (g << 2) | (g >> 4); d[o + 2] = (b << 3) | (b >> 2); d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function fileName() {
+  const t = new Date(), p = n => String(n).padStart(2, "0");
+  return `nanovna-${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}.png`;
+}
+const pngBlob = () => new Promise(r => $("screen").toBlob(r, "image/png"));
+$("save").onclick = async () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await pngBlob()); a.download = fileName(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$("share").onclick = async () => {
+  const f = new File([await pngBlob()], fileName(), { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: "NanoVNA screen" }); } catch (e) {}
+  } else status("Sharing isn't available here: use SAVE PNG.", "err");
+};
+</script>
+</body>
+</html>
