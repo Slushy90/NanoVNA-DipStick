@@ -1225,6 +1225,8 @@ int main(int argc, char **argv) {
     L.view = LV_BANDS; L.sel = 5; push(); loop_once(); loop_once();
     expect("Antenna Check on 20m, reading a number", L.view == LV_CHECK && L.have);
     res[0].rr = 2000; live_check("Antenna Check, the number becomes HIGH");
+    expect("a HIGH best SWR that is not flat (the case that said ON TARGET)", L.res.swr >= 10.0f && !(L.res.flags & 0x20));
+    screen("check_high_no_dip");
     res[0].rr = 55;   live_check("Antenna Check, HIGH becomes a number");
     long_push(); L.sel = LM_TUNE; push(); loop_once(); loop_once();
     expect("Tune Mode, reading a number", L.view == LV_TUNE && L.tune_swr > 0 && L.tune_swr < 10.0f);
