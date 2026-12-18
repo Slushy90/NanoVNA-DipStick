@@ -62,7 +62,7 @@ void lcd_set_rotation(uint8_t r);
 #define C_BAD    RGB565(255, 60, 60)
 #define C_KEY    RGB565(40, 40, 40)
 
-enum { LV_MENU, LV_CHECK, LV_BANDS, LV_TUNE, LV_CHART, LV_CABLE, LV_COAX, LV_CAL_SETUP, LV_CAL_STEP, LV_CAL_DONE, LV_ABOUT, LV_HF, LV_SMITH, LV_KEYPAD, LV_SETTINGS };
+enum { LV_MENU, LV_CHECK, LV_BANDS, LV_TUNE, LV_CHART, LV_CABLE, LV_COAX, LV_CAL_SETUP, LV_CAL_STEP, LV_CAL_DONE, LV_ABOUT, LV_HF, LV_SMITH, LV_KEYPAD, LV_SETTINGS, LV_THRU };
 // PC link: USB or the board's serial pins, the stock CONNECTION setting. A unit
 // that had it on SERIAL before DipStick went in answers nothing over USB, and
 // the stock menu that changes it is gone (issue #20), so the menu lists it.
@@ -76,11 +76,22 @@ enum { LV_MENU, LV_CHECK, LV_BANDS, LV_TUNE, LV_CHART, LV_CABLE, LV_COAX, LV_CAL
 #endif
 // One table for both lists: the main menu is the entries up to Settings, and
 // the Settings list is the ones after it (LM_GEN on), as on the H4 (issue #97)
-enum { LM_CHECK, LM_TUNE, LM_CHART, LM_SMITH_E LM_HF, LM_CABLE, LM_COAX, LM_CAL, LM_SET, LM_GEN, LM_ROT, LM_JOG, LM_PWR, LM_ITU, LM_LINK, LM_TOUCH, LM_DFU, LM_ABOUT, LM_COUNT };
+#ifdef DT_LITE_LANDSCAPE
+// S21 (landscape build): an optional THRU step in Calibrate, and Thru Check
+#define L_THRU      1
+#define LM_THRU_E   LM_THRU,
+#define LM_THRU_S   "Thru Check",
+#define L_CAL_STEPS 4
+#else
+#define LM_THRU_E
+#define LM_THRU_S
+#define L_CAL_STEPS 3
+#endif
+enum { LM_CHECK, LM_TUNE, LM_CHART, LM_SMITH_E LM_HF, LM_CABLE, LM_COAX, LM_THRU_E LM_CAL, LM_SET, LM_GEN, LM_ROT, LM_JOG, LM_PWR, LM_ITU, LM_LINK, LM_TOUCH, LM_DFU, LM_ABOUT, LM_COUNT };
 #define LM_MAIN_N  LM_GEN                  // entries on the main menu
 #define LM_SET_N   (LM_COUNT - LM_GEN)     // entries under Settings
 static const char *const l_menu[LM_COUNT] = {
-  "Antenna Check", "Tune Mode", "SWR Chart", LM_SMITH_S "HF Overview", "Cable Check", "Coax Test", "Calibrate", "Settings", "Generator", "Screen", "Jog", "Power on", "ITU region", "PC link", "Touch cal", "Firmware", "About"
+  "Antenna Check", "Tune Mode", "SWR Chart", LM_SMITH_S "HF Overview", "Cable Check", "Coax Test", LM_THRU_S "Calibrate", "Settings", "Generator", "Screen", "Jog", "Power on", "ITU region", "PC link", "Touch cal", "Firmware", "About"
 };
 
 // ITU region, coded as on the H4: 0 or 1 = Region 2, 2 = Region 1, 3 = Region 3
@@ -109,8 +120,16 @@ static const l_calrange_t l_cal_ranges[] = {
 #define L_CUSTOM_SLOT (SAVEAREA_MAX - 1)
 static freq_t l_cal_lo(int r) { return r < L_CAL_PRESETS ? l_cal_ranges[r].lo : dt_custom_lo; }
 static freq_t l_cal_hi(int r) { return r < L_CAL_PRESETS ? l_cal_ranges[r].hi : dt_custom_hi; }
-static const uint8_t l_cal_type[3] = {CAL_OPEN, CAL_SHORT, CAL_LOAD};
-static const char *const l_cal_part[3] = {"OPEN", "SHORT", "LOAD"};
+static const uint8_t l_cal_type[L_CAL_STEPS] = {CAL_OPEN, CAL_SHORT, CAL_LOAD
+#ifdef L_THRU
+  , CAL_THRU
+#endif
+};
+static const char *const l_cal_part[L_CAL_STEPS] = {"OPEN", "SHORT", "LOAD"
+#ifdef L_THRU
+  , "THRU"
+#endif
+};
 
 static const struct { const char *name; float vf; } l_coax[] = {
   {"RG-58", 0.66f}, {"RG-8X", 0.78f}, {"RG-213", 0.66f}, {"LMR-240", 0.84f}, {"LMR-400", 0.85f},
@@ -118,6 +137,8 @@ static const struct { const char *name; float vf; } l_coax[] = {
 };
 #define L_COAX_COUNT ((int)(sizeof l_coax / sizeof l_coax[0]))
 
+#define L_TH_N     136                     // Thru Check FLEX: readings on the strip, 2 pixels each
+#define L_KP_THRU  4                       // number pad opened from Thru Check
 #define L_KP_LEN   9                       // digits and one point in the number pad
 static const freq_t l_tune_steps[] = {1000, 10000, 100000, 1000000};
 #define L_TUNE_STEPS 4
@@ -144,6 +165,14 @@ static struct {
   uint8_t kp_armed;                      // custom range: the last slot holds another calibration, press again to replace it
   freq_t kp_lo;                          // custom range: the start typed
   const char *kp_err;
+#ifdef L_THRU
+  // Thru Check: FLEX (one frequency, fast, held best and worst) or SWEEP (loss across a range)
+  uint8_t th_sweep, th_n, th_head, th_sc, th_full;
+  int8_t th_slot;                        // SWEEP: the calibration slot (with a THRU) swept
+  freq_t th_f;                           // FLEX: the frequency
+  float th_loss, th_min, th_max, th_base;
+  uint8_t th_hist[L_TH_N];               // FLEX: worst loss of each reading, in eighths of a dB
+#endif
 } L;
 
 bool dt_ui_active(void) { return L.active; }
@@ -525,8 +554,113 @@ static freq_t l_kp_value(uint32_t unit) {
   }
   return whole * unit + frac;
 }
+#ifdef L_THRU
+//------------------------------------------------------------------------------
+// Thru Check (S21). PORT 1 to PORT 2 through a cable, attenuator or filter, using a
+// calibration that has a THRU (Calibrate's optional 4th step, the leads joined with the
+// barrel). FLEX sweeps one frequency as fast as Tune Mode: the loss now, the best and
+// worst since RESET and a strip of every reading, so a joint that opens as the cable
+// is flexed shows as a drop. SWEEP shows the loss across the calibration's range.
+//------------------------------------------------------------------------------
+static bool l_thru_ok(int id) {
+  const properties_t *p = id >= 0 ? get_properties(id) : NULL;
+  return p && (p->_cal_status & (CALSTAT_APPLY | CALSTAT_THRU)) == (CALSTAT_APPLY | CALSTAT_THRU);
+}
+// The calibration with a THRU that covers f, the narrowest; -1 if none does
+static int l_thru_slot(freq_t f) {
+  int best = -1; freq_t bs = 0;
+  for (int id = 0; id < SAVEAREA_MAX; id++) {
+    if (!l_thru_ok(id)) continue;
+    const properties_t *p = get_properties(id);
+    if (p->_cal_frequency0 > f || p->_cal_frequency1 < f) continue;
+    freq_t sp = p->_cal_frequency1 - p->_cal_frequency0;
+    if (best < 0 || sp < bs) { best = id; bs = sp; }
+  }
+  return best;
+}
+// The next calibration with a THRU after cur (round), -1 if there are none
+static int l_thru_next(int cur) {
+  for (int k = 1; k <= SAVEAREA_MAX; k++) {
+    int id = (cur + k + SAVEAREA_MAX) % SAVEAREA_MAX;
+    if (l_thru_ok(id)) return id;
+  }
+  return -1;
+}
+// Loss from PORT 1 to PORT 2 for a squared size |S21|^2, in dB (more is worse)
+static float l_th_db(float m2) { return -vna_log10f_x_10(m2 > 1e-12f ? m2 : 1e-12f); }
+static float l_th_loss(int i) { return l_th_db(measured[1][i][0] * measured[1][i][0] + measured[1][i][1] * measured[1][i][1]); }
+static void l_th_reset(void) {
+  L.th_n = L.th_head = L.th_sc = 0;
+  L.th_min = L.th_base = 1e9f; L.th_max = -1e9f;
+  L.have = false; L.dirty = true;
+}
+// Sweep what the view shows: FLEX the one frequency, SWEEP the calibration's own range
+static void l_th_apply(void) {
+  if (L.th_sweep) {
+    if (!l_thru_ok(L.th_slot)) L.th_slot = l_thru_next(-1);
+    if (L.th_slot >= 0) load_properties(L.th_slot);   // its range and points, with the THRU
+  } else {
+    int sl = l_thru_slot(L.th_f);
+    if (sl >= 0) {
+      load_properties(sl);
+      set_sweep_points(SWEEP_POINTS_MIN);
+      set_sweep_frequency(ST_CW, L.th_f);
+    }
+  }
+  dt_tune_reset();                                   // Tune Mode loads its own again
+  L.marker = sweep_points / 2;
+  l_th_reset();
+}
+static void l_th_open(void) {
+  dt_enter();
+  if (!L.th_f || l_thru_slot(L.th_f) < 0) {          // 10 MHz, 145 MHz, else the middle of a THRU range
+    int sl = l_thru_slot(10000000) >= 0 ? -2 : l_thru_slot(145000000) >= 0 ? -3 : l_thru_next(-1);
+    L.th_f = sl == -2 ? 10000000 : sl == -3 ? 145000000 : 0;
+    if (sl >= 0) { const properties_t *p = get_properties(sl); L.th_f = (p->_cal_frequency0 / 2 + p->_cal_frequency1 / 2) / 1000000 * 1000000; }
+  }
+  l_th_apply();
+  l_go(LV_THRU, 0);
+}
+static void l_th_leave(void) {
+  set_sweep_points(SWEEP_POINTS_MAX);
+  if (dt_band >= 0) dt_select_band(dt_band);
+}
+// After each sweep (FLEX): the average for the big number, the worst point for the strip
+static void l_th_read(void) {
+  L.have = true;
+  if (L.th_sweep) return;
+  int n = sweep_points;
+  float g0 = 0, g1 = 0, worst = -1e9f;
+  for (int i = 0; i < n; i++) {
+    g0 += measured[1][i][0]; g1 += measured[1][i][1];
+    float l = l_th_loss(i);
+    if (l > worst) worst = l;
+  }
+  g0 /= n; g1 /= n;
+  L.th_loss = l_th_db(g0 * g0 + g1 * g1);
+  if (L.th_loss < L.th_min) L.th_min = L.th_loss;
+  if (worst > L.th_max) L.th_max = worst;
+  if (L.th_loss < L.th_base - 0.05f) { L.th_base = L.th_loss; L.th_full = 1; }   // the strip's 0 dB moved: redraw it
+  int v = (int)(worst * 8.0f + 0.5f);
+  L.th_hist[L.th_head] = v < 0 ? 0 : v > 255 ? 255 : v;
+  L.th_head = (L.th_head + 1) % L_TH_N;
+  if (L.th_n < L_TH_N) L.th_n++;
+}
+#endif
+
 static void l_open_band(int b);
 static void l_kp_enter(uint32_t unit) {
+#ifdef L_THRU
+  if (L.kp_target == L_KP_THRU) {                // Thru Check FLEX: any frequency a THRU covers
+    if (L.kp[0]) {
+      freq_t f = l_kp_value(unit);
+      if (l_thru_slot(f) < 0) { L.kp_err = "No THRU cal" L_NL "covers it."; L.live = true; return; }
+      L.th_f = f; L.th_sweep = 0; l_th_apply();
+    }
+    l_go(LV_THRU, 0);
+    return;
+  }
+#endif
   uint8_t back = L.kp_target >= 2 ? LV_BANDS : L.kp_target ? LV_CHECK : LV_TUNE;
   if (!L.kp[0]) { l_go(back, back == LV_BANDS ? DT_BAND_CUSTOM : 0); return; }   // nothing typed: back unchanged
   freq_t f = l_kp_value(unit);
@@ -647,6 +781,9 @@ static void l_hf_zoom(void) {
 static uint8_t l_cal_check(uint8_t step) {
   int n = sweep_points, v_load = 0, v_open = 0, v_short = 0, v_openload = 0, v_es = 0;
   if (step == 0) return 0;
+#ifdef L_THRU
+  if (step == 3) return 0;                       // THRU: Thru Check shows a bad one plainly
+#endif
   for (int i = 0; i < n; i++) {
     const float *o = cal_data[CAL_OPEN][i], *s = cal_data[CAL_SHORT][i], *l = cal_data[CAL_LOAD][i];
     float span2 = (o[0] - s[0]) * (o[0] - s[0]) + (o[1] - s[1]) * (o[1] - s[1]);
@@ -699,7 +836,7 @@ static void l_cal_begin(uint8_t r) {
 
 static void l_cal_advance(void) {
   L.cal_warn = 0;
-  if (L.cal_step < 2) { L.cal_step++; L.dirty = true; return; }
+  if (L.cal_step < L_CAL_STEPS - 1) { L.cal_step++; L.dirty = true; return; }
   cal_done();
   dt_cal_repair();
   uint8_t slot = L.cal_range < L_CAL_PRESETS ? l_cal_ranges[L.cal_range].slot : L_CUSTOM_SLOT;
@@ -871,8 +1008,10 @@ static const char *l_cal_value(int i) {
   // Antenna Check uses to load one), after the range
   if (i >= L_CAL_PRESETS && !dt_custom_hi) return t;
   static char b[32];
-  bool saved = dt_cal_slot_for(l_cal_lo(i), l_cal_hi(i)) >= 0;
-  plot_printf(b, sizeof b, "%s   %s", t, saved ? "SAVED" : "NO CAL");
+  int sl = dt_cal_slot_for(l_cal_lo(i), l_cal_hi(i));
+  const properties_t *p = sl >= 0 ? get_properties(sl) : NULL;
+  // "+S21": that calibration has a THRU, so Thru Check can use it
+  plot_printf(b, sizeof b, "%s   %s", t, !p ? "NO CAL" : (p->_cal_status & CALSTAT_THRU) ? "SAVED+S21" : "SAVED");
   return b;
 #else
   return t;
@@ -931,6 +1070,16 @@ static int l_cs_auto_dip(int now) {
   return l_cs_pick(1.3f * m, now);
 }
 #endif
+#ifdef L_THRU
+// What l_curve draws: SWR (bottom 1), or Thru Check's S21 in dB (bottom the scale's loss)
+static float (*l_cv)(int) = dt_swr_point;
+static float l_cv_bot = 1.0f;
+#define L_CV(i)  l_cv(i)
+#define L_CV_BOT l_cv_bot
+#else
+#define L_CV(i)  dt_swr_point(i)
+#define L_CV_BOT 1.0f
+#endif
 static void l_curve(int gx, int gy, int gw, int gh, float top, const int16_t *grid, const pixel_t *gcol, int ng, int mark) {
   int n = sweep_points, py = -1;
   if (n < 2) return;
@@ -944,9 +1093,12 @@ static void l_curve(int gx, int gy, int gw, int gh, float top, const int16_t *gr
     l_fill(x, gy, xe - x, gh, C_BG);
     for (int k = 0; k < ng; k++) l_fill(x, grid[k], xe - x, 1, gcol[k]);
     if (mark >= x && mark < xe) l_fill(mark, gy, 1, gh, C_TEXT);
-    float v = dt_swr_point(i);
+    float v = L_CV(i);
     if (!(v < top)) v = top;
-    int y = gy + gh - 2 - (int)((v - 1.0f) / (top - 1.0f) * (gh - 3));
+#ifdef L_THRU
+    if (v < L_CV_BOT) v = L_CV_BOT;
+#endif
+    int y = gy + gh - 2 - (int)((v - L_CV_BOT) / (top - L_CV_BOT) * (gh - 3));
     int y0 = py < 0 ? y : (py < y ? py : y), y1 = py < 0 ? y : (py > y ? py : y);
     l_fill(x, y0, 2, y1 - y0 + 2, C_ACCENT);
     py = y;
@@ -1479,12 +1631,17 @@ static void l_cal_step_screen(void) {
 #endif
   l_title("CALIBRATE", l_cal_label(L.cal_range));
   l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
-  plot_printf(b, sizeof b, "Step %d of 3", L.cal_step + 1);
+  plot_printf(b, sizeof b, "Step %d of %d", L.cal_step + 1, L_CAL_STEPS);
   l_text(8, 26, 0, 1, C_MUTED, C_BG, b);
   l_text(8, 46, 0, 1, C_TEXT, C_BG, "Attach the");
   l_text(8, part_y, 0, 4, C_ACCENT, C_BG, l_cal_part[L.cal_step]);
+#ifdef L_THRU
+  // THRU (optional): PORT 1 joined to PORT 2 through the leads S21 will be measured with
+  if (L.cal_step == 3) l_lines(8, how_y - 6, 1, C_MUTED, 12, "Join PORT 1 to PORT 2:\nyour two leads and the\nbarrel, then MEASURE.\nSKIP: antennas only.");
+  else
+#endif
   l_lines(8, how_y, 1, C_MUTED, 12, "On PORT 1 (CH0), finger-tight,\nthen MEASURE.");
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < L_CAL_STEPS; i++) {
     int y = list_y + i * 26;
     pixel_t c = i < L.cal_step ? C_GOOD : i == L.cal_step ? C_ACCENT : C_MUTED;
     l_text(list_x, y, 0, 2, c, C_BG, l_cal_part[i]);
@@ -1502,7 +1659,7 @@ static void l_cal_step_screen(void) {
       l_text(8, warn_y + 12, 0, 1, C_WARN, C_BG, "Check the part.");
     }
     l_keys("BACK", L.cal_warn == 5 ? NULL : "IGNORE", NULL, L.cal_warn >= 4 ? "REDO" : "MEASURE");
-  } else l_keys("BACK", NULL, NULL, "MEASURE");
+  } else l_keys("BACK", L_CAL_STEPS == 4 && L.cal_step == 3 ? "SKIP" : NULL, NULL, "MEASURE");
 }
 
 static void l_cal_done_screen(void) {
@@ -1515,6 +1672,10 @@ static void l_cal_done_screen(void) {
     l_text(8, 30, 0, 3, C_GOOD, C_BG, "Calibrated");
     l_text(8, 70, 0, 2, C_TEXT, C_BG, l_cal_label(L.cal_range));
     l_lines(8, 96, 1, C_MUTED, 12, "Every band in this range now\nuses it.");
+#ifdef L_THRU
+    l_text(8, 128, 0, 1, (cal_status & CALSTAT_THRU) ? C_GOOD : C_MUTED, C_BG,
+           (cal_status & CALSTAT_THRU) ? "With THRU: Thru Check can use it." : "No THRU: antennas only.");
+#endif
   }
   l_keys("MENU", "REDO", NULL, "CHECK");
 }
@@ -1547,8 +1708,136 @@ static void l_about_screen(void) {
   l_keys("BACK", NULL, NULL, NULL);                 // back to Settings
 }
 
+#ifdef L_THRU
+//------------------------------------------------------------------------------
+// Thru Check screens
+//------------------------------------------------------------------------------
+#define L_TH_X 40                                // FLEX strip: left edge, top, height
+#define L_TH_Y 130
+#define L_TH_H 62
+static const uint8_t l_th_scales[4] = {1, 3, 10, 30};   // dB from the best reading to the strip's bottom
+static float l_s21_point(int i) { return -l_th_loss(i); }
+// One strip column: reading i (columns follow the ring, so only the newest two change)
+static void l_th_col(int i) {
+  int x = L_TH_X + i * 2;
+  l_fill(x, L_TH_Y, 2, L_TH_H, C_BG);
+  l_fill(x, L_TH_Y, 2, 1, C_LINE); l_fill(x, L_TH_Y + L_TH_H - 1, 2, 1, C_LINE);
+  bool full = L.th_n == L_TH_N;
+  if (full ? i == L.th_head : i >= L.th_head) return;            // the gap, or not read yet
+  float sc = l_th_scales[L.th_sc], base = L.th_base;
+  int y = 0, py = -1;
+  for (int k = 0; k < 2; k++) {                                  // this reading, then the one before
+    int j = i - k;
+    if (j < 0 || (k && (full ? j == L.th_head : j >= L.th_head))) break;
+    float d = L.th_hist[j] / 8.0f - base;
+    if (d < 0) d = 0;
+    int yy = L_TH_Y + 1 + (int)(d / sc * (L_TH_H - 3));
+    if (yy > L_TH_Y + L_TH_H - 2) yy = L_TH_Y + L_TH_H - 2;
+    if (k) py = yy; else y = yy;
+  }
+  if (py < 0) py = y;
+  float d = L.th_hist[i] / 8.0f - base;
+  l_fill(x, y < py ? y : py, 2, (y > py ? y - py : py - y) + 2, d > 3.0f ? C_WARN : d > 0.5f ? C_ACCENT : C_GOOD);
+}
+
+static void l_thru_screen(void) {
+  char b[40];
+  int sl = L.th_sweep ? (l_thru_ok(L.th_slot) ? L.th_slot : -1) : l_thru_slot(L.th_f);
+  l_title("THRU CHECK", L.th_sweep ? (sl >= 0 ? (sl == L_CUSTOM_SLOT ? "Custom" : sl < L_CAL_PRESETS ? l_cal_ranges[sl].name : "SWEEP") : NULL) : "FLEX");
+  if (sl < 0) {                                  // no calibration with a THRU anywhere
+    l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
+    l_text(8, 30, 0, 2, C_WARN, C_BG, "No THRU calibration");
+    l_lines(8, 64, 1, C_MUTED, 14, "Calibrate a range and do its 4th step,\nTHRU: PORT 1 joined to PORT 2 with\nyour two leads and the barrel.\nThen the leads' loss reads as 0 dB.");
+    l_keys("MENU", NULL, NULL, "CAL");
+    return;
+  }
+  if (!l_live) l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
+  if (L.th_sweep) {
+    // SWEEP: the loss at the marker, the least and most in the range, the 3 dB pass band
+    int n = sweep_points;
+    if (L.marker < 0) L.marker = 0;
+    if (L.marker >= n) L.marker = n - 1;
+    int gx = 34, gy = 110, gw = L_W - gx - 8, gh = L_KEYS_Y - 4 - gy;
+    if (L.have && n > 1) {
+      int lo = 0, hi = 0;
+      for (int i = 1; i < n; i++) { float v = l_th_loss(i); if (v < l_th_loss(lo)) lo = i; if (v > l_th_loss(hi)) hi = i; }
+      float best = l_th_loss(lo), worst = l_th_loss(hi);
+      plot_printf(b, sizeof b, "%.2f", ARG_F(l_th_loss(L.marker)));
+      l_textf(96, 24, 2, 3, C_TEXT, C_BG, 90, b);
+      if (!l_live) l_text(102, 34, 0, 1, C_TEXT, C_BG, "dB loss");
+      plot_printf(b, sizeof b, "at %.3f MHz", ARG_F((float)getFrequency(L.marker) / 1e6f));
+      l_textf(L_W - 8, 30, 2, 1, C_ACCENT, C_BG, 120, b);
+      plot_printf(b, sizeof b, "%.2f dB at %.3f", ARG_F(best), ARG_F((float)getFrequency(lo) / 1e6f));
+      l_row(58, "LEAST LOSS", b, C_TEXT);
+      plot_printf(b, sizeof b, "%.2f dB at %.3f", ARG_F(worst), ARG_F((float)getFrequency(hi) / 1e6f));
+      l_row(72, "MOST LOSS", b, C_TEXT);
+      int a = lo, z = lo;                       // 3 dB either side of the least loss
+      while (a > 0 && l_th_loss(a - 1) <= best + 3.0f) a--;
+      while (z < n - 1 && l_th_loss(z + 1) <= best + 3.0f) z++;
+      if (a == 0 && z == n - 1) strcpy(b, "the whole range");
+      else plot_printf(b, sizeof b, "%.3f - %.3f MHz", ARG_F((float)getFrequency(a) / 1e6f), ARG_F((float)getFrequency(z) / 1e6f));
+      l_row(86, "WITHIN 3 dB (PASS BAND)", b, C_TEXT);
+      // Scale: 0 dB near the top, the bottom the smallest of 3, 10, 30, 60 dB that fits
+      float bot = worst < 2.7f ? 3.0f : worst < 9.0f ? 10.0f : worst < 27.0f ? 30.0f : 60.0f;
+      static float drawn;
+      if (bot != drawn) { drawn = bot; l_fill(0, gy - 6, gx, gh + 12, C_BG); }
+      int16_t grid[3] = {(int16_t)(gy + 1 + (int)(0.5f / (bot + 0.5f) * (gh - 3))), (int16_t)(gy + 1 + (int)(3.5f / (bot + 0.5f) * (gh - 3))), (int16_t)(gy + gh - 2)};
+      pixel_t gcol[3] = {C_MUTED, C_LINE, C_LINE};
+      l_text(gx - 3, grid[0] - 5, 2, 1, C_MUTED, C_BG, "0");
+      if (grid[1] - grid[0] >= 12) l_text(gx - 3, grid[1] - 5, 2, 1, C_MUTED, C_BG, "-3");
+      plot_printf(b, sizeof b, "-%d", (int)bot);
+      l_text(gx - 3, grid[2] - 7, 2, 1, C_MUTED, C_BG, b);
+      l_cv = l_s21_point; l_cv_bot = -bot;
+      l_curve(gx, gy, gw, gh, 0.5f, grid, gcol, 3, gx + L.marker * (gw - 2) / (n - 1));
+      l_cv = dt_swr_point; l_cv_bot = 1.0f;
+    } else if (!l_live) l_text(8, 30, 0, 1, C_MUTED, C_BG, "Measuring...");
+    l_keys("MENU", "RANGE", NULL, "FLEX");
+    return;
+  }
+  // FLEX: the loss now (big), the verdict, best and worst since RESET, the strip
+  if (!l_live) l_text(150, 54, 0, 2, C_TEXT, C_BG, "dB");
+  if (L.have) {                                  // four characters at most: the huge digits are wide
+    if (L.th_loss >= 99.5f) strcpy(b, "HIGH");
+    else plot_printf(b, sizeof b, L.th_loss < 9.995f && L.th_loss > -9.995f ? "%.2f" : "%.1f", ARG_F(L.th_loss));
+    l_textf(138, 24, 2, 5, C_TEXT, C_BG, 132, b);
+  }
+  float drop = L.have ? L.th_max - L.th_base : 0;
+  if (drop < 0) drop = 0;
+  const char *v = "", *sub = "";
+  pixel_t vc = C_MUTED;
+  if (L.have && L.th_loss > 40.0f) { v = "NO SIGNAL"; vc = C_WARN; sub = "Open, or not joined."; }
+  else if (L.have && drop >= 3.0f) { v = "DROPOUT"; vc = C_WARN; sub = "It dropped out."; }
+  else if (L.have && drop >= 0.5f) { v = "WOBBLE"; vc = C_ACCENT; sub = "Loss came and went."; }
+  else if (L.have) { v = "STEADY"; vc = C_GOOD; sub = "Flex it and watch."; }
+  l_textf(L_W - 8, 28, 2, 2, vc, C_BG, 130, v);
+  l_textf(L_W - 8, 56, 2, 1, C_MUTED, C_BG, 128, sub);
+  if (!l_live) l_hline(80, C_LINE);
+  l_fmt_mhz(b, sizeof b, L.th_f);
+  l_row(84, "FREQUENCY (TAP OR JOG)", b, C_ACCENT);
+  if (L.have) plot_printf(b, sizeof b, "%.2f dB", ARG_F(drop)); else b[0] = 0;
+  l_row(98, "WORST DROP SINCE RESET", b, drop >= 3.0f ? C_WARN : drop >= 0.5f ? C_ACCENT : C_TEXT);
+  if (L.have) plot_printf(b, sizeof b, "%.2f to %.2f dB", ARG_F(L.th_min), ARG_F(L.th_max)); else b[0] = 0;
+  l_row(112, "LOSS, BEST TO WORST", b, C_TEXT);
+  // The strip, its scale the smallest that holds the worst drop (it only grows till RESET)
+  int sc = L.th_sc;
+  while (sc < 3 && drop > 0.9f * l_th_scales[sc]) sc++;
+  if (sc != L.th_sc || !l_live || L.th_full) {
+    L.th_sc = sc; L.th_full = 0;
+    l_fill(0, L_TH_Y - 4, L_TH_X, L_TH_H + 8, C_BG);
+    l_text(L_TH_X - 4, L_TH_Y - 4, 2, 1, C_MUTED, C_BG, "0");
+    plot_printf(b, sizeof b, "-%d", l_th_scales[sc]);
+    l_text(L_TH_X - 4, L_TH_Y + L_TH_H - 10, 2, 1, C_MUTED, C_BG, b);
+    for (int i = 0; i < L_TH_N; i++) l_th_col(i);
+  } else if (L.th_n) {                           // a sweep: the newest reading and the gap after it
+    l_th_col((L.th_head + L_TH_N - 1) % L_TH_N);
+    l_th_col(L.th_head);
+  }
+  l_keys("MENU", "RESET", "FREQ", "SWEEP");
+}
+#endif
+
 static void l_keypad_screen(void) {
-  l_title(L.kp_target == 2 ? "CUSTOM: START" : L.kp_target == 3 ? "CUSTOM: END" : L.kp_target ? "ENTER TARGET" : "ENTER FREQUENCY", NULL);
+  l_title(L.kp_target == 2 ? "CUSTOM: START" : L.kp_target == 3 ? "CUSTOM: END" : L.kp_target == L_KP_THRU ? "ENTER FREQUENCY" : L.kp_target ? "ENTER TARGET" : "ENTER FREQUENCY", NULL);
   if (!l_live) {
     l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
     for (int i = 0; i < 12; i++) {
@@ -1616,6 +1905,9 @@ static void l_render(void) {
     case LV_SMITH:     l_smith_screen(); break;
 #endif
     case LV_CABLE:     l_cable_screen(); break;
+#ifdef L_THRU
+    case LV_THRU:      l_thru_screen(); break;
+#endif
     case LV_COAX:      l_coax_screen(); break;
     case LV_CAL_STEP:  l_cal_step_screen(); break;
     case LV_CAL_DONE:  l_cal_done_screen(); break;
@@ -1643,7 +1935,13 @@ static void l_back(void) {
     case LV_TUNE: l_tune_leave(); l_go(LV_MENU, LM_TUNE); break;
     case LV_HF: if (dt_band >= 0) dt_select_band(dt_band); l_go(LV_MENU, LM_HF); break;
     case LV_CAL_STEP: if (dt_band >= 0) dt_select_band(dt_band); l_go(LV_CAL_SETUP, L.cal_range); break;
-    case LV_KEYPAD: l_go(L.kp_target >= 2 ? LV_BANDS : L.kp_target ? LV_CHECK : LV_TUNE, L.kp_target >= 2 ? DT_BAND_CUSTOM : 0); break;   // (Tune Mode keeps running under its number pad)
+#ifdef L_THRU
+    case LV_THRU: l_th_leave(); l_go(LV_MENU, LM_THRU); break;
+    case LV_KEYPAD: if (L.kp_target == L_KP_THRU) { l_go(LV_THRU, 0); break; }
+#else
+    case LV_KEYPAD:
+#endif
+      l_go(L.kp_target >= 2 ? LV_BANDS : L.kp_target ? LV_CHECK : LV_TUNE, L.kp_target >= 2 ? DT_BAND_CUSTOM : 0); break;   // (Tune Mode keeps running under its number pad)
     case LV_COAX:
       if (L.cx_step == 1 || L.cx_step == 2) { L.cx_step--; L.cx_err = 0; L.dirty = true; break; }
       l_go(LV_MENU, LM_COAX); break;
@@ -1680,6 +1978,9 @@ static void l_select(void) {
         case LM_HF:    l_hf_open(); break;
         case LM_CABLE: L.saved_coax = L_CFG_COAX; L.cab_done = 0; l_go(LV_CABLE, 0); break;
         case LM_COAX:  L.cx_step = 0; L.cx_err = 0; if (!L.cx_lstep) L.cx_lstep = 1; l_go(LV_COAX, 0); break;
+#ifdef L_THRU
+        case LM_THRU:  l_th_open(); break;
+#endif
         case LM_CAL:   l_go(LV_CAL_SETUP, 0); break;
         case LM_SET:   l_go(LV_SETTINGS, 0); break;
         case LM_GEN:   config._band_mode = (config._band_mode + 1) % 3; si5351_set_band_mode(config._band_mode); config_save(); L.dirty = true; break;
@@ -1730,6 +2031,12 @@ static void l_select(void) {
     case LV_KEYPAD: l_kp_enter(1000000); break;  // jog push: MHz
     case LV_TUNE: L.tune_step = (L.tune_step + 1) % L_TUNE_STEPS; L.live = true; break;
     case LV_CABLE: l_cable_measure(); break;
+#ifdef L_THRU
+    case LV_THRU:                                // jog push: FLEX RESET; SWEEP: FLEX at the marker
+      if (L.th_sweep) { L.th_f = getFrequency(L.marker); L.th_sweep = 0; l_th_apply(); }
+      else l_th_reset();
+      break;
+#endif
     case LV_COAX:                                // jog push: the main key
       if (L.cx_step == 0) { L.cx_step = 1; L.dirty = true; }
       else if (L.cx_step == 1) l_cx_open();
@@ -1763,6 +2070,16 @@ static void l_move(int dir) {
       break;
     }
     case LV_CABLE: L_CFG_COAX = (L_CFG_COAX + L_COAX_COUNT + dir) % L_COAX_COUNT; L.dirty = true; break;
+#ifdef L_THRU
+    case LV_THRU:                                // FLEX: 1 MHz steps (10 above 100 MHz), within a THRU; SWEEP: the marker
+      if (L.th_sweep) { L.marker += dir * 2; L.live = true; break; }
+      {
+        freq_t st = L.th_f >= 100000000 ? 10000000 : 1000000, f = L.th_f / st * st;
+        if (dir > 0) f += st; else if (f == L.th_f && f >= st) f -= st;
+        if (l_thru_slot(f) >= 0) { L.th_f = f; l_th_apply(); }
+      }
+      break;
+#endif
     case LV_COAX:
       if (L.cx_step == 0) {
         int v = L.cx_len10 + dir * l_cx_steps[L.cx_lstep];
@@ -1840,6 +2157,9 @@ static void l_key(int k) {
     case LV_CAL_STEP:
       if (k == 0) l_back();
       if (k == 1 && L.cal_warn && L.cal_warn != 5) l_cal_advance();
+#ifdef L_THRU
+      else if (k == 1 && L.cal_step == 3) l_cal_advance();      // SKIP the THRU
+#endif
       if (k == 3) l_select();
       break;
     case LV_CAL_DONE:                               // MENU, REDO, -, CHECK
@@ -1848,6 +2168,15 @@ static void l_key(int k) {
       if (k == 3) l_open_check();
       break;
     case LV_ABOUT: if (k == 0) l_back(); break;
+#ifdef L_THRU
+    case LV_THRU:                                   // MENU, RESET or RANGE, FREQ, SWEEP or FLEX (CAL with no THRU)
+      if (k == 0) { l_back(); break; }
+      if (L.th_sweep ? !l_thru_ok(L.th_slot) : l_thru_slot(L.th_f) < 0) { if (k == 3) l_go(LV_CAL_SETUP, 0); break; }
+      if (k == 1) { if (L.th_sweep) { L.th_slot = l_thru_next(L.th_slot); l_th_apply(); } else l_th_reset(); }
+      if (k == 2 && !L.th_sweep) l_kp_open(L_KP_THRU);
+      if (k == 3) { if (L.th_sweep) l_select(); else { L.th_sweep = 1; l_th_apply(); } }
+      break;
+#endif
     case LV_KEYPAD:                                 // BACK, RESET (the target only), kHz, MHz
       if (k == 0) l_back();
       if (k == 1 && L.kp_target == 1) { dt_mode_apply(); l_go(LV_CHECK, 0); }
@@ -1880,7 +2209,10 @@ static void l_touch(int x, int y) {
     }
     return;
   }
-  if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }   // tap FREQUENCY: type it
+  if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }
+#ifdef L_THRU
+  if (L.view == LV_THRU && !L.th_sweep && y >= 80 && y < 96 && l_thru_slot(L.th_f) >= 0) { l_kp_open(L_KP_THRU); return; }
+#endif   // tap FREQUENCY: type it
 #ifdef DT_LITE_LANDSCAPE
   if (L.view == LV_TUNE && y >= 132 && y < 146) { L.tune_step = (L.tune_step + 1) % L_TUNE_STEPS; L.live = true; return; }   // tap STEP: next step, as the key does
 #endif
@@ -1949,6 +2281,9 @@ void dtl_resume_sweep(void);                        // main.c
 static void l_resume(void) {
   dtl_resume_sweep();
   if (L.view == LV_TUNE || (L.view == LV_KEYPAD && !L.kp_target)) { dt_tune_reset(); l_tune_apply(); }
+#ifdef L_THRU
+  else if (L.view == LV_THRU || (L.view == LV_KEYPAD && L.kp_target == L_KP_THRU)) l_th_apply();
+#endif
   else if (dt_band >= 0 && (L.view == LV_CHECK || L.view == LV_CHART || L.view == LV_SMITH || L.view == LV_KEYPAD))
     dt_select_band(dt_band);
   L.have = false;
@@ -2004,6 +2339,11 @@ bool dt_ui_draw(uint16_t redraw) {
       dt_tune_read(&L.tune_swr, &L.tune_r, &L.tune_x);
       if (L.tune_swr < 50.0f && (!L.tune_best || L.tune_swr < L.tune_best)) L.tune_best = L.tune_swr;
       L.live = true;
+#ifdef L_THRU
+    } else if (L.view == LV_THRU) {
+      l_th_read();
+      L.live = true;
+#endif
     } else if (L.view == LV_CHECK || L.view == LV_CHART || L.view == LV_SMITH || (L.view == LV_HF && L.hf_ok)) {
       dt_analyze(&L.res);
       L.have = true;

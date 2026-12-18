@@ -19,6 +19,13 @@ storage are untouched, and calibrations carry over from official Lite.
 - HF Overview: CHECK opens Antenna Check with the marker as the target, or Tune Mode
   at the marker's frequency when it is between bands.
 - The number pad's keys fill the right of the screen, with the number on the left.
+- **S21 (landscape build only):** Calibrate has an optional 4th step, THRU (PORT 1 joined
+  to PORT 2 with your leads and a barrel; SKIP for antennas only), and the list shows
+  SAVED+S21 for a range that has one. **Thru Check** then measures loss through a cable,
+  attenuator or filter: FLEX holds one frequency and sweeps it fast, with the best and
+  worst since RESET and a strip of every reading, so a bad joint shows as a drop while the
+  cable is flexed (STEADY, WOBBLE, DROPOUT); SWEEP shows the loss across the range, the
+  least and most, and the 3 dB pass band.
 - Every screen is laid out in landscape, including 0.18's Custom range.
 - Please report landscape problems on this fork, not on HamRadioDude's repo.
 

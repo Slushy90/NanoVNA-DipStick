@@ -47,6 +47,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 #define CAL_THRU 3
 #define CAL_ISOLN 4
 #define CALSTAT_ED 0x01
+#define CALSTAT_THRU 0x08
 #define CALSTAT_ES 0x20
 #define CALSTAT_ER 0x40
 #define REDRAW_PLOT 0x01
@@ -303,12 +304,19 @@ static double complex raw_reading(int part, double f) {
 }
 
 static int glitch;
+static double thru_db = 80;            // PORT 1 to PORT 2: loss of what is between them (80: nothing joined)
+static double thru_notch;              // Thru Check SWEEP: a filter, pass band 6.9-7.4 MHz (0: flat)
 static void sim_sweep(void) {
   for (int i = 0; i < sweep_points; i++) {
     double f = getFrequency(i);
     double complex g = (cal_status & CALSTAT_APPLY) ? part_gamma(attached, f) : raw_reading(attached, f);
     if (glitch && sweep_points > 50 && (i == 23 || i == 117)) g = -g;   // one-point spikes, as at a generator mode change
     measured[0][i][0] = creal(g); measured[0][i][1] = cimag(g);
+    double db = thru_db;
+    if (thru_notch) { double d = (f - 7.15e6) / 0.25e6; db += thru_notch * (d * d > 1 ? (d * d - 1) * 0.5 : 0); if (db > 70) db = 70; }
+    double complex t = pow(10, -db / 20) * cexp(-I * 2 * M_PI * f * 3e-9);
+    if (!((cal_status & CALSTAT_APPLY) && (cal_status & CALSTAT_THRU))) t *= 0.6;
+    measured[1][i][0] = creal(t); measured[1][i][1] = cimag(t);
   }
 }
 static void cal_collect(int type) {
@@ -319,6 +327,7 @@ static void cal_collect(int type) {
     double complex g = raw_reading(attached, getFrequency(i));
     cal_data[type][i][0] = creal(g); cal_data[type][i][1] = cimag(g);
   }
+  if (type == CAL_THRU) cal_status |= CALSTAT_THRU;
   sim_now += 800;
 }
 static void cal_done(void) { cal_status |= CALSTAT_APPLY; }
@@ -462,7 +471,17 @@ static void shot(const char *name) {
 }
 static void expect(const char *what, int ok) { printf("  %s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) fails++; }
 static void act(void) { operation_requested |= OP_LEVER; dt_ui_input(); loop_once(); }
-static void push(void)      { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_SINGLE_CLICK; act(); }
+#ifdef L_THRU
+// The tests written for three steps press SKIP at the THRU step, as a user who only wants
+// antennas would; the THRU tests turn this off
+static int sim_skip_thru = 1;
+static void sim_thru_skip(void) {
+  if (sim_skip_thru && L.view == LV_CAL_STEP && L.cal_step == 3 && !L.cal_warn) l_key(1);
+}
+#else
+static void sim_thru_skip(void) {}
+#endif
+static void push(void)      { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_SINGLE_CLICK; act(); sim_thru_skip(); }
 static void long_push(void) { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_DOWN_LONG; act(); }
 static void jog(int d)      { q_btn = d > 0 ? EVT_UP : EVT_DOWN; act(); }
 static void jog_hold(int d, int ms) { hold_mask = d > 0 ? BUTTON_UP : BUTTON_DOWN; hold_until = sim_now + ms; jog(d); hold_until = 0; }
@@ -474,7 +493,7 @@ static void tap(int x, int y) { q_touch_x = y; q_touch_y = LCD_HEIGHT - 1 - x; /
 // Press the soft key with this label (by name, so a test still presses the same key when the layout changes)
 static void keyl(const char *label) {
   if (L.dirty || L.live) l_render();               // as the unit would have drawn it by now
-  for (int pos = 0; pos < 4; pos++) { int i = l_key_slot(pos); if (sim_keys[i] && !strcmp(sim_keys[i], label)) { tap(pos * (L_W / 4) + L_W / 8, L_KEYS_Y + L_KEYS_H / 2); return; } }   // where l_keys5 drew it
+  for (int pos = 0; pos < 4; pos++) { int i = l_key_slot(pos); if (sim_keys[i] && !strcmp(sim_keys[i], label)) { tap(pos * (L_W / 4) + L_W / 8, L_KEYS_Y + L_KEYS_H / 2); sim_thru_skip(); return; } }   // where l_keys5 drew it
   printf("  FAIL no key \"%s\" on view %d\n", label, L.view); fails++;
 }
 #define SX(e) ((e) - LM_GEN)   // a Settings entry's row in the Settings list
@@ -1395,6 +1414,66 @@ int main(int argc, char **argv) {
   }
   { char m[128]; snprintf(m, sizeof m, "every character drawn is in its font (missing: \"%s\")", l_missing_ch);
     expect(m, l_missing == 0); }
+#ifdef L_THRU
+  printf("15. S21: the THRU calibration step and Thru Check (landscape build)\n");
+  {
+    for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
+    bool keep = slot_used[0]; properties_t ks = slots[0];
+    // No calibration with a THRU yet
+    for (int i = 0; i < SAVEAREA_MAX; i++) slots[i]._cal_status &= ~CALSTAT_THRU;
+    L.sel = LM_THRU; push(); loop_once();
+    expect("Thru Check with no THRU calibration says so, with CAL", L.view == LV_THRU && sim_keys[3] && !strcmp(sim_keys[3], "CAL"));
+    screen("thru_nocal");
+    keyl("CAL"); expect("CAL opens Calibrate", L.view == LV_CAL_SETUP);
+    // Calibrate HF ALL with the THRU
+    sim_skip_thru = 0; L.sel = 0; push();
+    attached = PART_OPEN; keyl("MEASURE"); attached = PART_SHORT; keyl("MEASURE"); attached = PART_LOAD; keyl("MEASURE");
+    expect("after LOAD: a 4th step, THRU, with SKIP", L.view == LV_CAL_STEP && L.cal_step == 3 && !strcmp(sim_keys[1], "SKIP"));
+    screen("cal_thru");
+    keyl("MEASURE");
+    expect("THRU measured: saved with it", L.view == LV_CAL_DONE && (slots[0]._cal_status & CALSTAT_THRU));
+    screen("cal_done_thru");
+    long_push(); L.sel = LM_CAL; push(); loop_once(); screen("cal_setup_s21");
+    expect("the list says SAVED+S21", strstr(l_cal_value(0), "SAVED+S21") != NULL);
+    long_push();
+    // FLEX: a good cable, then one that drops out
+    thru_db = 0.3; L.sel = LM_THRU; push(); loop_once(); loop_once(); loop_once();
+    expect("Thru Check FLEX at 10 MHz, one frequency, fast", L.view == LV_THRU && !L.th_sweep && L.th_f == 10000000 && sweep_points == SWEEP_POINTS_MIN && frequency0 == 10000000);
+    expect("a good cable reads its loss, 0.30 dB", L.have && fabsf(L.th_loss - 0.3f) < 0.02f);
+    for (int i = 0; i < 20; i++) loop_once();
+    expect("...steady: the worst drop under 0.5 dB", L.th_max - L.th_base < 0.5f);
+    screen("thru_flex_steady"); live_check("Thru Check FLEX, steady");
+    thru_db = 12; loop_once(); thru_db = 0.3; for (int i = 0; i < 12; i++) loop_once();
+    expect("one reading 12 dB down: the worst drop is held", L.th_max - L.th_base > 11.0f && fabsf(L.th_loss - 0.3f) < 0.02f);
+    screen("thru_flex_dropout"); live_check("Thru Check FLEX, after a dropout");
+    keyl("RESET"); loop_once(); loop_once();
+    expect("RESET clears what was held", L.th_max - L.th_base < 0.5f && L.th_n == 3);   // (the key's own sweep, then two)
+    push(); loop_once(); expect("a jog push resets too", L.th_n == 2);
+    thru_db = 80; loop_once(); loop_once();
+    expect("nothing joined: no signal", L.th_loss > 40.0f); screen("thru_flex_nosignal");
+    thru_db = 0.3;
+    // Frequency: typed, refused where no THRU covers it, and jogged
+    keyl("FREQ"); expect("FREQ opens the number pad", L.view == LV_KEYPAD && L.kp_target == L_KP_THRU && !strcmp(sim_keys[0], "BACK") && !sim_keys[1]);
+    l_kp_press('1'); l_kp_press('4'); l_kp_press('5'); keyl("MHz");
+    expect("145 MHz is refused: the THRU is on HF ALL only", L.view == LV_KEYPAD && L.kp_err); screen("thru_keypad_refused");
+    l_kp_press('<'); l_kp_press('<'); l_kp_press('<'); l_kp_press('1'); l_kp_press('4'); l_kp_press('.'); l_kp_press('2'); keyl("MHz");
+    expect("14.2 MHz typed: FLEX there", L.view == LV_THRU && L.th_f == 14200000 && frequency0 == 14200000);
+    jog(1); expect("jog up: 15 MHz", L.th_f == 15000000);
+    jog(-1); jog(-1); expect("jog down twice: 13 MHz", L.th_f == 13000000);
+    tap(150, 88); expect("tapping FREQUENCY types it too", L.view == LV_KEYPAD && L.kp_target == L_KP_THRU);
+    keyl("BACK"); expect("BACK: Thru Check, unchanged", L.view == LV_THRU && L.th_f == 13000000);
+    // SWEEP: a filter's loss across HF ALL
+    thru_notch = 3; keyl("SWEEP"); loop_once(); loop_once();
+    expect("SWEEP: the THRU calibration's range", L.view == LV_THRU && L.th_sweep && frequency0 == 1500000 && frequency1 == 31000000 && sweep_points == SWEEP_POINTS_MAX);
+    screen("thru_sweep_filter"); live_check("Thru Check SWEEP");
+    keyl("RANGE"); loop_once(); expect("RANGE with one THRU calibration stays on it", L.th_sweep && frequency0 == 1500000);
+    L.marker = 18; push(); loop_once();
+    expect("a jog push in SWEEP: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(18) && frequency0 == L.th_f);
+    thru_notch = 0;
+    keyl("MENU"); expect("MENU: back to the menu, on Thru Check, full sweeps again", L.view == LV_MENU && L.sel == LM_THRU && sweep_points == SWEEP_POINTS_MAX);
+    sim_skip_thru = 1; slots[0] = ks; slot_used[0] = keep;
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;
