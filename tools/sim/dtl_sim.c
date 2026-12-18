@@ -1092,6 +1092,18 @@ int main(int argc, char **argv) {
     expect("landscape: well over goes up, well under comes down", l_cs_pick(4.5f, 2) == 3 && l_cs_pick(3.5f, 3) == 2);
   }
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  { // landscape: CHECK from HF Overview takes the marker's frequency as the TARGET
+    l_hf_open(); loop_once(); loop_once();
+    freq_t want = 25690000; int best = 0; freq_t bd = 0xFFFFFFFFU;
+    for (int i = 0; i < sweep_points; i++) { freq_t g = getFrequency(i), d = g > want ? g - want : want - g; if (d < bd) { bd = d; best = i; } }
+    L.marker = best; freq_t mf = getFrequency(best);
+    l_hf_zoom(); loop_once();
+    printf("  HF marker %.3f MHz -> %s, target %.3f MHz, sweep %.3f-%.3f\n", mf / 1e6, dt_bands[dt_band].name, dt_target_freq / 1e6, frequency0 / 1e6, frequency1 / 1e6);
+    expect("landscape: CHECK from HF Overview opens the marker's frequency as the TARGET", L.view == LV_CHECK && (dt_target_freq == mf || mf < frequency0 || mf > frequency1));
+    screen("check_from_hf");
+  }
+#endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

@@ -559,7 +559,13 @@ static int l_hf_band_at(freq_t f) {
 }
 static void l_hf_zoom(void) {
   if (!L.hf_ok) { l_go(LV_CAL_SETUP, 0); return; }
-  l_open_band(l_hf_band_at(getFrequency(L.marker)));
+  freq_t f = getFrequency(L.marker);
+  l_open_band(l_hf_band_at(f));
+#ifdef DT_LITE_LANDSCAPE
+  // The marker's frequency becomes the TARGET, as if typed on the number pad, when it is
+  // inside the band's sweep (otherwise the band's own target stays)
+  if (f >= frequency0 && f <= frequency1) dt_target_freq = f;
+#endif
   l_go(LV_CHECK, 0);
 }
 
