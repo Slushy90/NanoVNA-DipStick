@@ -1099,8 +1099,16 @@ int main(int argc, char **argv) {
     for (int i = 0; i < sweep_points; i++) { freq_t g = getFrequency(i), d = g > want ? g - want : want - g; if (d < bd) { bd = d; best = i; } }
     L.marker = best; freq_t mf = getFrequency(best);
     l_hf_zoom(); loop_once();
-    printf("  HF marker %.3f MHz -> %s, target %.3f MHz, sweep %.3f-%.3f\n", mf / 1e6, dt_bands[dt_band].name, dt_target_freq / 1e6, frequency0 / 1e6, frequency1 / 1e6);
-    expect("landscape: CHECK from HF Overview opens the marker's frequency as the TARGET", L.view == LV_CHECK && (dt_target_freq == mf || mf < frequency0 || mf > frequency1));
+    printf("  HF marker %.3f MHz -> view %d, tune %.3f MHz\n", mf / 1e6, L.view, L.tune_f / 1e6);
+    expect("landscape: CHECK between bands opens Tune Mode at the marker's frequency", L.view == LV_TUNE && L.tune_f == mf);
+    screen("tune_from_hf");
+    l_hf_open(); loop_once(); loop_once();
+    want = 14200000; bd = 0xFFFFFFFFU;
+    for (int i = 0; i < sweep_points; i++) { freq_t g = getFrequency(i), d = g > want ? g - want : want - g; if (d < bd) { bd = d; best = i; } }
+    L.marker = best; mf = getFrequency(best);
+    l_hf_zoom(); loop_once();
+    printf("  HF marker %.3f MHz -> %s, target %.3f MHz\n", mf / 1e6, dt_bands[dt_band].name, dt_target_freq / 1e6);
+    expect("landscape: CHECK inside a band opens Antenna Check with the marker as the TARGET", L.view == LV_CHECK && dt_target_freq == mf);
     screen("check_from_hf");
   }
 #endif

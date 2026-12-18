@@ -563,8 +563,18 @@ static void l_hf_zoom(void) {
   l_open_band(l_hf_band_at(f));
 #ifdef DT_LITE_LANDSCAPE
   // The marker's frequency becomes the TARGET, as if typed on the number pad, when it is
-  // inside the band's sweep (otherwise the band's own target stays)
+  // inside the band's sweep. Between bands (outside every band's sweep): Tune Mode at exactly
+  // the marker's frequency, live SWR and impedance there, as l_tune_open() sets it up
   if (f >= frequency0 && f <= frequency1) dt_target_freq = f;
+  else {
+    L.tune_step = f >= 100000000 ? 2 : 1;
+    L.tune_f = f;
+    dt_enter();
+    dt_tune_reset();
+    l_tune_apply();
+    l_go(LV_TUNE, 0);
+    return;
+  }
 #endif
   l_go(LV_CHECK, 0);
 }
