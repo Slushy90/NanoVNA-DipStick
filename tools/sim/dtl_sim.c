@@ -892,7 +892,7 @@ int main(int argc, char **argv) {
   printf("10b. Number pad: type the TARGET in Antenna Check, or the frequency in Tune Mode (issue 68)\n");
   {
 #define KP(str) do { for (const char *q = (str); *q; q++) for (int i = 0; i < 12; i++) if (l_kp_keys[i] == *q) \
-      tap((i % 3) * (L_W / 3) + 40, L_KP_Y + (i / 3) * L_KP_ROW_H + 10); } while (0)
+      tap(L_KP_X + (i % 3) * L_KP_COL_W + L_KP_COL_W / 2, L_KP_Y + (i / 3) * L_KP_ROW_H + L_KP_ROW_H / 2); } while (0)
     l_open_band(5); dt_mode_apply(); l_go(LV_CHECK, 0); loop_once(); loop_once();
     freq_t centre = dt_target_freq;
     tap(120, 120); if (L.dirty || L.live) l_render();
@@ -914,6 +914,7 @@ int main(int argc, char **argv) {
     tap(120, 120); KP("14.3"); push(); expect("jog push enters MHz", L.view == LV_CHECK && dt_target_freq == 14300000);
     tap(120, 120); KP("999999999"); KP("9"); expect("nine characters at most", strlen(L.kp) == 9);
     keyl("MHz"); expect("a number far too big is refused, not wrapped round", L.view == LV_KEYPAD && L.kp_err && dt_target_freq == 14300000);
+    screen("keypad_long"); live_check("keypad_long");
     keyl("RESET"); expect("RESET: the target back to the mode's frequency", L.view == LV_CHECK && dt_target_freq == centre);
     tap(120, 140); expect("a tap on MODE still steps the mode", L.view == LV_CHECK);
     l_tune_open(); loop_once();
@@ -927,6 +928,10 @@ int main(int argc, char **argv) {
     tap(120, 100); KP("7074"); keyl("kHz"); expect("7074 kHz typed in Tune Mode", L.view == LV_TUNE && L.tune_f == 7074000);
     tap(120, 100); KP("5"); keyl("kHz"); expect("5 kHz is refused as too low", L.view == LV_KEYPAD && L.kp_err && L.tune_f == 7074000);
     KP("<9000"); keyl("MHz"); expect("9000 MHz is refused as too high", L.view == LV_KEYPAD && L.kp_err && L.tune_f == 7074000);
+#ifdef DT_LITE_LANDSCAPE
+    { int n = strlen(L.kp); tap(L_KP_X - 20, L_KP_Y + 60); expect("landscape: a tap left of the pad types nothing", (int)strlen(L.kp) == n); }
+    { int n = strlen(L.kp); tap(L_W - 2, L_KEYS_Y - 2); expect("landscape: the bottom-right corner of the pad is <", (int)strlen(L.kp) == n - 1); }
+#endif
     long_push(); expect("a long push goes back to Tune Mode", L.view == LV_TUNE && L.tune_f == 7074000);
     long_push(); expect("...and from there to the menu", L.view == LV_MENU);
 #undef KP

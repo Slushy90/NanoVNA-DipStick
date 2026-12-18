@@ -461,7 +461,18 @@ static void l_tune_leave(void) {
 // Number pad (issue #68): type the TARGET in Antenna Check, or the frequency in
 // Tune Mode, then kHz or MHz. As on the H4.
 //------------------------------------------------------------------------------
+#ifdef DT_LITE_LANDSCAPE
+// Landscape: the number on the left, the 3 x 4 pad on the right, full height,
+// so its keys are about twice as tall as they would be under the number
+#define L_KP_X     136                           // left edge of the pad
+#define L_KP_Y     (L_BAR_H + 2)
+#define L_NL       "\n"                          // messages wrap in the narrow left column
+#else
+#define L_KP_X     0
 #define L_KP_Y     92                            // top of the 3 x 4 pad
+#define L_NL       " "
+#endif
+#define L_KP_COL_W ((L_W - L_KP_X) / 3)
 #define L_KP_ROW_H ((L_KEYS_Y - L_KP_Y) / 4)
 static const char l_kp_keys[12] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '<'};
 
@@ -493,12 +504,12 @@ static void l_kp_enter(uint32_t unit) {
   if (!L.kp[0]) { l_go(back, 0); return; }       // nothing typed: back unchanged
   freq_t f = l_kp_value(unit);
   if (L.kp_target) {                             // the TARGET: anywhere in the sweep on screen
-    if (f < frequency0 || f > frequency1) { L.kp_err = "Outside this band's sweep"; L.live = true; return; }
+    if (f < frequency0 || f > frequency1) { L.kp_err = "Outside this" L_NL "band's sweep"; L.live = true; return; }
     dt_target_freq = f;
     l_go(back, 0);
     return;
   }
-  if (f < 10000 || f > FREQUENCY_MAX) { L.kp_err = f < 10000 ? "Too low: 10 kHz or more" : "Too high for this unit"; L.live = true; return; }
+  if (f < 10000 || f > FREQUENCY_MAX) { L.kp_err = f < 10000 ? "Too low:" L_NL "10 kHz or more" : "Too high for" L_NL "this unit"; L.live = true; return; }
   L.tune_f = f;
   while (L.tune_step > 0 && l_tune_steps[L.tune_step] > f / 10) L.tune_step--;   // a step that fits
   l_go(back, 0);
@@ -1477,14 +1488,27 @@ static void l_keypad_screen(void) {
   if (!l_live) {
     l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
     for (int i = 0; i < 12; i++) {
-      int x = (i % 3) * (L_W / 3), y = L_KP_Y + (i / 3) * L_KP_ROW_H;
+      int x = L_KP_X + (i % 3) * L_KP_COL_W, y = L_KP_Y + (i / 3) * L_KP_ROW_H;
       char t[2] = {l_kp_keys[i], 0};
-      l_fill(x + 2, y + 2, L_W / 3 - 4, L_KP_ROW_H - 4, C_KEY);
-      l_text(x + L_W / 6, y + (L_KP_ROW_H - 20) / 2, 1, 2, C_TEXT, C_KEY, t);
+      l_fill(x + 2, y + 2, L_KP_COL_W - 4, L_KP_ROW_H - 4, C_KEY);
+      l_text(x + L_KP_COL_W / 2, y + (L_KP_ROW_H - 20) / 2, 1, 2, C_TEXT, C_KEY, t);
     }
   }
+#ifdef DT_LITE_LANDSCAPE
+  // The number, right-aligned against the pad; the help or error message under it,
+  // on two lines, redrawn only when it changes (the pad stays up while Tune sweeps)
+  static const char *kp_msg;
+  const char *m = L.kp_err ? L.kp_err : "Type it, then" L_NL "press kHz" L_NL "or MHz.";
+  l_textf(L_KP_X - 8, 40, 2, 3, C_TEXT, C_BG, L_KP_X - 12, L.kp);
+  if (!l_live || m != kp_msg) {
+    l_fill(0, 90, L_KP_X, 60, C_BG);
+    l_lines(8, 92, 1, L.kp_err ? C_WARN : C_MUTED, 18, m);
+    kp_msg = m;
+  }
+#else
   l_textf(L_W - 10, 30, 2, 3, C_TEXT, C_BG, L_W - 20, L.kp);
   l_textf(8, 68, 0, 1, L.kp_err ? C_WARN : C_MUTED, C_BG, L_W - 16, L.kp_err ? L.kp_err : "Type it, then press kHz or MHz.");
+#endif
   l_keys("BACK", L.kp_target ? "RESET" : NULL, "kHz", "MHz");    // RESET: the target back to the MODE's frequency
 }
 
@@ -1749,7 +1773,12 @@ static void l_touch(int x, int y) {
   }
   if (L.view == LV_ABOUT) { if (L.about_taps < 5 && ++L.about_taps == 5) L.dirty = true; return; }
   if (L.view == LV_KEYPAD) {
-    if (y >= L_KP_Y) l_kp_press(l_kp_keys[(y - L_KP_Y) / L_KP_ROW_H * 3 + x * 3 / L_W]);
+    if (y >= L_KP_Y && x >= L_KP_X) {
+      int r = (y - L_KP_Y) / L_KP_ROW_H, c = (x - L_KP_X) / L_KP_COL_W;
+      if (r > 3) r = 3;
+      if (c > 2) c = 2;
+      l_kp_press(l_kp_keys[r * 3 + c]);
+    }
     return;
   }
   if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }   // tap FREQUENCY: type it
