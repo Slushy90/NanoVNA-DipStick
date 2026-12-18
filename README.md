@@ -29,15 +29,21 @@ storage are untouched, and calibrations carry over from official Lite.
 - Every screen is laid out in landscape, including 0.18's Custom range.
 - Please report landscape problems on this fork, not on HamRadioDude's repo.
 
-| Menu | Antenna Check | Calibrate |
+| Menu | Antenna Check | Antenna Check: no dip |
 |---|---|---|
-| ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![Calibrate list](doc/dt-lite-landscape/calibrate-list.png) |
-| **Calibration warning** | **Calibrated** | **Tune Mode** |
-| ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Tune Mode](doc/dt-lite-landscape/tune.png) |
-| **Settings** | **SWR chart** | **Smith chart** |
-| ![Settings](doc/dt-lite-landscape/settings.png) | ![SWR chart](doc/dt-lite-landscape/swr-chart.png) | ![Smith chart](doc/dt-lite-landscape/smith.png) |
-| **HF Overview** | | |
-| ![HF Overview](doc/dt-lite-landscape/hf-overview.png) | | |
+| ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![Antenna Check: no dip](doc/dt-lite-landscape/no-dip.png) |
+| **Calibrate** | **Calibration warning** | **THRU step** |
+| ![Calibrate](doc/dt-lite-landscape/calibrate-list.png) | ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![THRU step](doc/dt-lite-landscape/thru-step.png) |
+| **Calibrated** | **Thru Check: FLEX** | **Thru Check: dropout** |
+| ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Thru Check: FLEX](doc/dt-lite-landscape/thru-flex.png) | ![Thru Check: dropout](doc/dt-lite-landscape/thru-dropout.png) |
+| **Thru Check: SWEEP** | **Tune Mode** | **Number pad** |
+| ![Thru Check: SWEEP](doc/dt-lite-landscape/thru-sweep.png) | ![Tune Mode](doc/dt-lite-landscape/tune.png) | ![Number pad](doc/dt-lite-landscape/number-pad.png) |
+| **SWR chart** | **Smith chart** | **HF Overview** |
+| ![SWR chart](doc/dt-lite-landscape/swr-chart.png) | ![Smith chart](doc/dt-lite-landscape/smith.png) | ![HF Overview](doc/dt-lite-landscape/hf-overview.png) |
+| **Bands: Custom** | **Cable Check** | **Coax Test** |
+| ![Bands: Custom](doc/dt-lite-landscape/bands-custom.png) | ![Cable Check](doc/dt-lite-landscape/cable-check.png) | ![Coax Test](doc/dt-lite-landscape/coax-test.png) |
+| **Settings** |  |  |
+| ![Settings](doc/dt-lite-landscape/settings.png) |  |  |
 
 Screenshots from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
 The original README (Dude Tested's, for the H4 and the H) follows.

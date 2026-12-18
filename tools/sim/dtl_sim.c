@@ -1437,6 +1437,7 @@ int main(int argc, char **argv) {
     expect("the list says SAVED+S21", strstr(l_cal_value(0), "SAVED+S21") != NULL);
     long_push();
     // FLEX: a good cable, then one that drops out
+    L.view = LV_MENU; L.sel = LM_THRU; L.top = LM_THRU - 3; L.dirty = true; loop_once(); screen("menu_thru");
     thru_db = 0.3; L.sel = LM_THRU; push(); loop_once(); loop_once(); loop_once();
     expect("Thru Check FLEX at 10 MHz, one frequency, fast", L.view == LV_THRU && !L.th_sweep && L.th_f == 10000000 && sweep_points == SWEEP_POINTS_MIN && frequency0 == 10000000);
     expect("a good cable reads its loss, 0.30 dB", L.have && fabsf(L.th_loss - 0.3f) < 0.02f);
