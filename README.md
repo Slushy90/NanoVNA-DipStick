@@ -1,6 +1,6 @@
 # DipStick Lite in landscape for the 2.8" NanoVNA-H
 
-**Unofficial fork by C0zy.** Dude Tested's DipStick Lite (0.18 test 3) for the 2.8"
+**Unofficial fork by Slushy90.** Dude Tested's DipStick Lite (0.18 test 3) for the 2.8"
 NanoVNA-H, turned on its side to use the whole 320 x 240 screen, with a few extras.
 Tested on a 2.8" NanoVNA-H only: it is **not** for the 4" NanoVNA-H4. Calibrations carry
 over from official Lite. Please report problems with this fork here, not on
