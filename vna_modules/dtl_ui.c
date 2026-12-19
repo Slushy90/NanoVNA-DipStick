@@ -167,7 +167,7 @@ static struct {
   const char *kp_err;
 #ifdef L_THRU
   // Thru Check: FLEX (one frequency, fast, held best and worst) or SWEEP (loss across a range)
-  uint8_t th_sweep, th_n, th_head, th_sc, th_full;
+  uint8_t th_sweep, th_n, th_head, th_sc, th_full;   // th_sweep: 0 FLEX, 1 SWEEP, 2 CHOKE
   int8_t th_slot;                        // SWEEP: the calibration slot (with a THRU) swept
   freq_t th_f;                           // FLEX: the frequency
   float th_loss, th_min, th_max, th_base;
@@ -1741,10 +1741,76 @@ static void l_th_col(int i) {
   l_fill(x, y < py ? y : py, 2, (y > py ? y - py : py - y) + 2, d > 3.0f ? C_WARN : d > 0.5f ? C_ACCENT : C_GOOD);
 }
 
+// CHOKE: the winding (or the coax's shield, end to end) in series from PORT 1 to PORT 2.
+// For a series Z between two 50 ohm ports S21 = 100 / (100 + Z), so Z = 100 (1/S21 - 1).
+static float l_choke_z(int i) {
+  float a = measured[1][i][0], b = measured[1][i][1], m2 = a * a + b * b;
+  if (m2 < 1e-12f) m2 = 1e-12f;
+  float re = a / m2 - 1.0f, im = -b / m2;
+  return 100.0f * vna_sqrtf(re * re + im * im);
+}
+static float l_choke_log(int i) { float z = l_choke_z(i); return vna_log10f_x_10(z > 1.0f ? z : 1.0f) * 0.1f; }   // log10 of the ohms
+static void l_ohms(char *b, int n, float z) {          // 850, 4.2k, 12k
+  if (z < 999.5f) plot_printf(b, n, "%d", (int)(z + 0.5f));
+  else if (z < 9950.0f) plot_printf(b, n, "%.1fk", ARG_F(z / 1000.0f));
+  else plot_printf(b, n, "%dk", (int)(z / 1000.0f + 0.5f));
+}
+static void l_choke_screen(int sl) {
+  char b[40], z1[12];
+  int n = sweep_points;
+  if (L.marker < 0) L.marker = 0;
+  if (L.marker >= n) L.marker = n - 1;
+  int gx = 34, gy = 110, gw = L_W - gx - 8, gh = L_KEYS_Y - 4 - gy;
+  if (!L.have || n < 2) {
+    if (!l_live) l_lines(8, 30, 1, C_MUTED, 14, "Measuring...\nThe choke's winding goes between PORT 1 and\nPORT 2: in series, not across.");
+    l_keys("MENU", "RANGE", NULL, "FLEX");
+    return;
+  }
+  int lo = 0, a = -1, z = -1;                  // the least choking point; the span at 1000 ohms or more
+  for (int i = 0; i < n; i++) {
+    float v = l_choke_z(i);
+    if (v < l_choke_z(lo)) lo = i;
+    if (v >= 1000.0f) { if (a < 0) a = i; z = i; }
+  }
+  float zl = l_choke_z(lo), zm = l_choke_z(L.marker);
+  l_ohms(b, sizeof b, zm);
+  l_textf(96, 24, 2, 3, C_TEXT, C_BG, 90, b);
+  if (!l_live) l_text(102, 34, 0, 1, C_TEXT, C_BG, "ohms");
+  plot_printf(b, sizeof b, "at %.3f MHz", ARG_F((float)getFrequency(L.marker) / 1e6f));
+  l_textf(L_W - 8, 24, 2, 1, C_ACCENT, C_BG, 120, b);
+  // At the marker (put it on the band in use): an end-fed's feedline choke wants 1000 ohms
+  // or more, 5000 is good. Past 50k it is more likely not joined (S21 near nothing).
+  const char *v = zm > 50000.0f ? "OPEN?" : zm >= 5000.0f ? "GOOD" : zm >= 1000.0f ? "OK" : "WEAK";
+  l_textf(L_W - 8, 38, 2, 2, zm > 50000.0f ? C_WARN : zm >= 5000.0f ? C_GOOD : zm >= 1000.0f ? C_ACCENT : C_WARN, C_BG, 120, v);
+  l_ohms(z1, sizeof z1, zl);
+  plot_printf(b, sizeof b, "%s at %.3f", z1, ARG_F((float)getFrequency(lo) / 1e6f));
+  l_row(66, "LEAST CHOKING (ohms)", b, C_TEXT);
+  if (a < 0) strcpy(b, "nowhere");
+  else if (a == 0 && z == n - 1) strcpy(b, "the whole range");
+  else plot_printf(b, sizeof b, "%.3f - %.3f MHz", ARG_F((float)getFrequency(a) / 1e6f), ARG_F((float)getFrequency(z) / 1e6f));
+  l_row(80, "1000 ohms OR MORE", b, C_TEXT);
+  if (!l_live) l_text(8, 94, 0, 1, C_MUTED, C_BG, "Winding in series, PORT 1 to PORT 2.");
+  // The graph: ohms on a log scale, 10 to 20k, lines at 1k and 5k
+  const float top = 4.3f, bot = 1.0f;          // log10 of 20k and 10
+  int16_t grid[2] = {(int16_t)(gy + gh - 2 - (int)((3.699f - bot) / (top - bot) * (gh - 3))),
+                     (int16_t)(gy + gh - 2 - (int)((3.0f - bot) / (top - bot) * (gh - 3)))};
+  pixel_t gcol[2] = {C_GOOD, C_ACCENT};
+  if (!l_live) {
+    l_fill(0, gy - 6, gx, gh + 12, C_BG);
+    l_text(gx - 3, grid[0] - 5, 2, 1, C_MUTED, C_BG, "5k");
+    l_text(gx - 3, grid[1] - 5, 2, 1, C_MUTED, C_BG, "1k");
+    l_text(gx - 3, gy + gh - 12, 2, 1, C_MUTED, C_BG, "10");
+  }
+  l_cv = l_choke_log; l_cv_bot = bot;
+  l_curve(gx, gy, gw, gh, top, grid, gcol, 2, gx + L.marker * (gw - 2) / (n - 1));
+  l_cv = dt_swr_point; l_cv_bot = 1.0f;
+  l_keys("MENU", "RANGE", NULL, "FLEX");
+}
+
 static void l_thru_screen(void) {
   char b[40];
   int sl = L.th_sweep ? (l_thru_ok(L.th_slot) ? L.th_slot : -1) : l_thru_slot(L.th_f);
-  l_title("THRU CHECK", L.th_sweep ? (sl >= 0 ? (sl == L_CUSTOM_SLOT ? "Custom" : sl < L_CAL_PRESETS ? l_cal_ranges[sl].name : "SWEEP") : NULL) : "FLEX");
+  l_title(L.th_sweep == 2 ? "CHOKE CHECK" : "THRU CHECK", L.th_sweep ? (sl >= 0 ? (sl == L_CUSTOM_SLOT ? "Custom" : sl < L_CAL_PRESETS ? l_cal_ranges[sl].name : "SWEEP") : NULL) : "FLEX");
   if (sl < 0) {                                  // no calibration with a THRU anywhere
     if (l_live) return;                          // nothing on it changes as the unit sweeps
     l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
@@ -1754,6 +1820,7 @@ static void l_thru_screen(void) {
     return;
   }
   if (!l_live) l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
+  if (L.th_sweep == 2) { l_choke_screen(sl); return; }
   if (L.th_sweep) {
     // SWEEP: the loss at the marker, the least and most in the range, the 3 dB pass band
     int n = sweep_points;
@@ -1793,7 +1860,7 @@ static void l_thru_screen(void) {
       l_curve(gx, gy, gw, gh, 0.5f, grid, gcol, 3, gx + L.marker * (gw - 2) / (n - 1));
       l_cv = dt_swr_point; l_cv_bot = 1.0f;
     } else if (!l_live) l_text(8, 30, 0, 1, C_MUTED, C_BG, "Measuring...");
-    l_keys("MENU", "RANGE", NULL, "FLEX");
+    l_keys("MENU", "RANGE", NULL, "CHOKE");
     return;
   }
   // FLEX: the loss now (big), the verdict, best and worst since RESET, the strip
@@ -2179,7 +2246,11 @@ static void l_key(int k) {
       if (L.th_sweep ? !l_thru_ok(L.th_slot) : l_thru_slot(L.th_f) < 0) { if (k == 3) l_go(LV_CAL_SETUP, 0); break; }
       if (k == 1) { if (L.th_sweep) { L.th_slot = l_thru_next(L.th_slot); l_th_apply(); } else l_th_reset(); }
       if (k == 2 && !L.th_sweep) l_kp_open(L_KP_THRU);
-      if (k == 3) { if (L.th_sweep) l_select(); else { L.th_sweep = 1; l_th_apply(); } }
+      if (k == 3) {                                  // FLEX -> SWEEP -> CHOKE -> FLEX (at the marker)
+        if (L.th_sweep == 2) l_select();
+        else if (L.th_sweep == 1) { L.th_sweep = 2; L.dirty = true; }   // the same sweep, shown as ohms
+        else { L.th_sweep = 1; l_th_apply(); }
+      }
       break;
 #endif
     case LV_KEYPAD:                                 // BACK, RESET (the target only), kHz, MHz

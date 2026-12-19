@@ -306,7 +306,8 @@ static double complex raw_reading(int part, double f) {
 
 static int glitch;
 static double thru_db = 80;            // PORT 1 to PORT 2: loss of what is between them (80: nothing joined)
-static double thru_notch;              // Thru Check SWEEP: a filter, pass band 6.9-7.4 MHz (0: flat)
+static double thru_notch;
+static int choke_on;                    // Thru Check CHOKE: a choke between the ports (20 uH, 5 pF, 8k loss)              // Thru Check SWEEP: a filter, pass band 6.9-7.4 MHz (0: flat)
 static void sim_sweep(void) {
   for (int i = 0; i < sweep_points; i++) {
     double f = getFrequency(i);
@@ -316,6 +317,11 @@ static void sim_sweep(void) {
     double db = thru_db;
     if (thru_notch) { double d = (f - 7.15e6) / 0.25e6; db += thru_notch * (d * d > 1 ? (d * d - 1) * 0.5 : 0); if (db > 70) db = 70; }
     double complex t = pow(10, -db / 20) * cexp(-I * 2 * M_PI * f * 3e-9);
+    if (choke_on) {                     // a series Z: S21 = 100 / (100 + Z)
+      double w = 2 * M_PI * f;
+      double complex y = 1.0 / (I * w * 20e-6) + I * w * 5e-12 + 1.0 / 8000;
+      t = 100.0 / (100.0 + 1.0 / y);
+    }
     if (!((cal_status & CALSTAT_APPLY) && (cal_status & CALSTAT_ET))) t *= 0.6;
     measured[1][i][0] = creal(t); measured[1][i][1] = cimag(t);
   }
@@ -1489,6 +1495,31 @@ int main(int argc, char **argv) {
     L.marker = 18; push(); loop_once();
     expect("a jog push in SWEEP: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(18) && frequency0 == L.th_f);
     thru_notch = 0;
+    // CHOKE: the same sweep as ohms
+    keyl("SWEEP"); loop_once(); keyl("CHOKE"); loop_once();
+    expect("SWEEP's CHOKE key: the choke view, same sweep", L.view == LV_THRU && L.th_sweep == 2 && frequency0 == 1500000 && sweep_points == SWEEP_POINTS_MAX);
+    screen("choke_nothing"); 
+    choke_on = 1; loop_once(); loop_once();
+    { int bad = 0; float worst = 0;              // the firmware's ohms against the model's own, across the sweep
+      for (int i = 0; i < sweep_points; i += 10) {
+        double w = 2 * M_PI * getFrequency(i);
+        double complex y = 1.0 / (I * w * 20e-6) + I * w * 5e-12 + 1.0 / 8000;
+        double zm = cabs(1.0 / y), e = fabs(l_choke_z(i) - zm) / zm;
+        if (e > worst) worst = e;
+        if (e > 0.02) bad++;
+      }
+      printf("  (choke: firmware vs model, worst %.2f%%)\n", worst * 100);
+      expect("CHOKE reads the model choke's ohms within 2% across HF", !bad); }
+    { int pk = 0; for (int i = 0; i < sweep_points; i++) if (l_choke_z(i) > l_choke_z(pk)) pk = i;
+      expect("...peaking about 8k near its 15.9 MHz resonance", l_choke_z(pk) > 7000 && labs((long)getFrequency(pk) - 15900000) < 600000); }
+    screen("choke"); live_check("Thru Check CHOKE");
+    { int m = L.marker; L.marker = 0; L.dirty = true; loop_once(); screen("choke_weak_at_160m"); L.marker = m; }
+    thru_db = 80; choke_on = 0; loop_once(); loop_once();
+    expect("nothing joined reads huge ohms: OPEN?, not GOOD", l_choke_z(L.marker) > 50000); screen("choke_open");
+    choke_on = 1; thru_db = 0.3; loop_once();
+    jog(1); expect("jog moves the marker in CHOKE", L.marker > 0);
+    keyl("FLEX"); expect("CHOKE's FLEX key: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(L.marker) && frequency0 == L.th_f);
+    choke_on = 0;
     keyl("MENU"); expect("MENU: back to the menu, on Thru Check, full sweeps again", L.view == LV_MENU && L.sel == LM_THRU && sweep_points == SWEEP_POINTS_MAX);
     sim_skip_thru = 1; slots[0] = ks; slot_used[0] = keep;
   }

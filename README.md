@@ -25,7 +25,10 @@ storage are untouched, and calibrations carry over from official Lite.
   attenuator or filter: FLEX holds one frequency and sweeps it fast, with the best and
   worst since RESET and a strip of every reading, so a bad joint shows as a drop while the
   cable is flexed (STEADY, WOBBLE, DROPOUT); SWEEP shows the loss across the range, the
-  least and most, and the 3 dB pass band.
+  least and most, and the 3 dB pass band. CHOKE shows the same sweep as the ohms of a
+  common-mode choke wired in series between the ports (Z = 100 (1/S21 - 1)), on a log
+  scale with lines at 1k and 5k, judged at the marker (WEAK, OK, GOOD, or OPEN? when
+  nothing is joined).
 - Every screen is laid out in landscape, including 0.18's Custom range.
 - Please report landscape problems on this fork, not on HamRadioDude's repo.
 
