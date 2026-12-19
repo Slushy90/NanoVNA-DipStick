@@ -1492,6 +1492,7 @@ int main(int argc, char **argv) {
     expect("SWEEP: the THRU calibration's range", L.view == LV_THRU && L.th_sweep && frequency0 == 1500000 && frequency1 == 31000000 && sweep_points == SWEEP_POINTS_MAX);
     screen("thru_sweep_filter"); live_check("Thru Check SWEEP");
     keyl("RANGE"); loop_once(); expect("RANGE with one THRU calibration stays on it", L.th_sweep && frequency0 == 1500000);
+    live_check("SWEEP after RANGE: the Measuring line is gone");
     L.marker = 18; push(); loop_once();
     expect("a jog push in SWEEP: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(18) && frequency0 == L.th_f);
     thru_notch = 0;
@@ -1517,6 +1518,7 @@ int main(int argc, char **argv) {
     thru_db = 80; choke_on = 0; loop_once(); loop_once();
     expect("nothing joined reads huge ohms: OPEN?, not GOOD", l_choke_z(L.marker) > 50000); screen("choke_open");
     choke_on = 1; thru_db = 0.3; loop_once();
+    keyl("RANGE"); loop_once(); screen("choke_after_range"); live_check("CHOKE after RANGE: the Measuring message is gone");
     jog(1); expect("jog moves the marker in CHOKE", L.marker > 0);
     keyl("FLEX"); expect("CHOKE's FLEX key: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(L.marker) && frequency0 == L.th_f);
     choke_on = 0;

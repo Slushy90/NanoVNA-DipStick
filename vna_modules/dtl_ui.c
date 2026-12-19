@@ -628,8 +628,12 @@ static void l_th_leave(void) {
 }
 // After each sweep (FLEX): the average for the big number, the worst point for the strip
 static void l_th_read(void) {
+  if (L.th_sweep) {                    // SWEEP, CHOKE: the first sweep replaces "Measuring...": draw it all
+    if (!L.have) L.dirty = true;
+    L.have = true;
+    return;
+  }
   L.have = true;
-  if (L.th_sweep) return;
   int n = sweep_points;
   float g0 = 0, g1 = 0, worst = -1e9f;
   for (int i = 0; i < n; i++) {
