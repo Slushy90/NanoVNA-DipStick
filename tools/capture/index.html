@@ -47,6 +47,14 @@
         <option value="480x320">4" (NanoVNA-H4, 480 x 320)</option>
       </select>
     </label>
+    <label>Saved size
+      <select id="scale">
+        <option value="1">Actual (320 x 240)</option>
+        <option value="2">x2, sharp (640 x 480)</option>
+        <option value="3" selected>x3, sharp (960 x 720)</option>
+        <option value="4">x4, sharp (1280 x 960)</option>
+      </select>
+    </label>
     <label><input type="checkbox" id="rotate"> Turn a quarter turn (portrait firmware: official DipStick Lite)</label>
     <label><input type="checkbox" id="swap"> Swap colour bytes (if the colours look wrong)</label>
   </details>
@@ -67,7 +75,7 @@ const $ = id => document.getElementById(id);
 const status = (t, cls) => { const s = $("status"); s.textContent = t; s.className = cls || ""; };
 let port = null, reader = null, rx = new Uint8Array(0), waiters = [];
 const opts = JSON.parse(localStorage.getItem("nvcap") || "{}");
-for (const k of ["size", "rotate", "swap"]) {
+for (const k of ["size", "rotate", "swap", "scale"]) {
   const el = $(k);
   if (k in opts) { if (el.type === "checkbox") el.checked = opts[k]; else el.value = opts[k]; }
   el.addEventListener("change", () => { opts[k] = el.type === "checkbox" ? el.checked : el.value; try { localStorage.setItem("nvcap", JSON.stringify(opts)); } catch (e) {} });
@@ -179,7 +187,18 @@ function fileName() {
   const t = new Date(), p = n => String(n).padStart(2, "0");
   return `nanovna-${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}.png`;
 }
-const pngBlob = () => new Promise(r => $("screen").toBlob(r, "image/png"));
+function pngBlob() {
+  const src = $("screen"), k = Number($("scale").value) || 1;
+  let c = src;
+  if (k > 1) {
+    c = document.createElement("canvas");
+    c.width = src.width * k; c.height = src.height * k;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0, c.width, c.height);
+  }
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
 $("save").onclick = async () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await pngBlob()); a.download = fileName(); a.click();
