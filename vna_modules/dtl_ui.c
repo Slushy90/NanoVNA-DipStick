@@ -564,7 +564,8 @@ static freq_t l_kp_value(uint32_t unit) {
 //------------------------------------------------------------------------------
 static bool l_thru_ok(int id) {
   const properties_t *p = id >= 0 ? get_properties(id) : NULL;
-  return p && (p->_cal_status & (CALSTAT_APPLY | CALSTAT_THRU)) == (CALSTAT_APPLY | CALSTAT_THRU);
+  // cal_done() turns a measured THRU into the Et term: CALSTAT_THRU is cleared and CALSTAT_ET set
+  return p && (p->_cal_status & (CALSTAT_APPLY | CALSTAT_ET)) == (CALSTAT_APPLY | CALSTAT_ET);
 }
 // The calibration with a THRU that covers f, the narrowest; -1 if none does
 static int l_thru_slot(freq_t f) {
@@ -1011,7 +1012,7 @@ static const char *l_cal_value(int i) {
   int sl = dt_cal_slot_for(l_cal_lo(i), l_cal_hi(i));
   const properties_t *p = sl >= 0 ? get_properties(sl) : NULL;
   // "+S21": that calibration has a THRU, so Thru Check can use it
-  plot_printf(b, sizeof b, "%s   %s", t, !p ? "NO CAL" : (p->_cal_status & CALSTAT_THRU) ? "SAVED+S21" : "SAVED");
+  plot_printf(b, sizeof b, "%s   %s", t, !p ? "NO CAL" : (p->_cal_status & CALSTAT_ET) ? "SAVED+S21" : "SAVED");
   return b;
 #else
   return t;
@@ -1673,8 +1674,8 @@ static void l_cal_done_screen(void) {
     l_text(8, 70, 0, 2, C_TEXT, C_BG, l_cal_label(L.cal_range));
     l_lines(8, 96, 1, C_MUTED, 12, "Every band in this range now\nuses it.");
 #ifdef L_THRU
-    l_text(8, 128, 0, 1, (cal_status & CALSTAT_THRU) ? C_GOOD : C_MUTED, C_BG,
-           (cal_status & CALSTAT_THRU) ? "With THRU: Thru Check can use it." : "No THRU: antennas only.");
+    l_text(8, 128, 0, 1, (cal_status & CALSTAT_ET) ? C_GOOD : C_MUTED, C_BG,
+           (cal_status & CALSTAT_ET) ? "With THRU: Thru Check can use it." : "No THRU: antennas only.");
 #endif
   }
   l_keys("MENU", "REDO", NULL, "CHECK");
@@ -1745,6 +1746,7 @@ static void l_thru_screen(void) {
   int sl = L.th_sweep ? (l_thru_ok(L.th_slot) ? L.th_slot : -1) : l_thru_slot(L.th_f);
   l_title("THRU CHECK", L.th_sweep ? (sl >= 0 ? (sl == L_CUSTOM_SLOT ? "Custom" : sl < L_CAL_PRESETS ? l_cal_ranges[sl].name : "SWEEP") : NULL) : "FLEX");
   if (sl < 0) {                                  // no calibration with a THRU anywhere
+    if (l_live) return;                          // nothing on it changes as the unit sweeps
     l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
     l_text(8, 30, 0, 2, C_WARN, C_BG, "No THRU calibration");
     l_lines(8, 64, 1, C_MUTED, 14, "Calibrate a range and do its 4th step,\nTHRU: PORT 1 joined to PORT 2 with\nyour two leads and the barrel.\nThen the leads' loss reads as 0 dB.");

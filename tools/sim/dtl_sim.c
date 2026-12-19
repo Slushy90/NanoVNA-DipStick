@@ -48,6 +48,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 #define CAL_ISOLN 4
 #define CALSTAT_ED 0x01
 #define CALSTAT_THRU 0x08
+#define CALSTAT_ET   0x80
 #define CALSTAT_ES 0x20
 #define CALSTAT_ER 0x40
 #define REDRAW_PLOT 0x01
@@ -315,7 +316,7 @@ static void sim_sweep(void) {
     double db = thru_db;
     if (thru_notch) { double d = (f - 7.15e6) / 0.25e6; db += thru_notch * (d * d > 1 ? (d * d - 1) * 0.5 : 0); if (db > 70) db = 70; }
     double complex t = pow(10, -db / 20) * cexp(-I * 2 * M_PI * f * 3e-9);
-    if (!((cal_status & CALSTAT_APPLY) && (cal_status & CALSTAT_THRU))) t *= 0.6;
+    if (!((cal_status & CALSTAT_APPLY) && (cal_status & CALSTAT_ET))) t *= 0.6;
     measured[1][i][0] = creal(t); measured[1][i][1] = cimag(t);
   }
 }
@@ -330,7 +331,10 @@ static void cal_collect(int type) {
   if (type == CAL_THRU) cal_status |= CALSTAT_THRU;
   sim_now += 800;
 }
-static void cal_done(void) { cal_status |= CALSTAT_APPLY; }
+static void cal_done(void) {
+  if (cal_status & CALSTAT_THRU) { cal_status &= ~CALSTAT_THRU; cal_status |= CALSTAT_ET; }   // as eterm_calc_et() in main.c
+  cal_status |= CALSTAT_APPLY;
+}
 static void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
   set_sweep_points(points); set_sweep_frequency(ST_START, lo); set_sweep_frequency(ST_STOP, hi); sim_sweep();
 }
@@ -1420,10 +1424,11 @@ int main(int argc, char **argv) {
     for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
     bool keep = slot_used[0]; properties_t ks = slots[0];
     // No calibration with a THRU yet
-    for (int i = 0; i < SAVEAREA_MAX; i++) slots[i]._cal_status &= ~CALSTAT_THRU;
+    for (int i = 0; i < SAVEAREA_MAX; i++) slots[i]._cal_status &= ~(CALSTAT_THRU | CALSTAT_ET);
     L.sel = LM_THRU; push(); loop_once();
     expect("Thru Check with no THRU calibration says so, with CAL", L.view == LV_THRU && sim_keys[3] && !strcmp(sim_keys[3], "CAL"));
     screen("thru_nocal");
+    { long n0 = big_fills; loop_once(); loop_once(); expect("the no-THRU page stays still while sweeping (no flicker)", big_fills == n0); }
     keyl("CAL"); expect("CAL opens Calibrate", L.view == LV_CAL_SETUP);
     // Calibrate HF ALL with the THRU
     sim_skip_thru = 0; L.sel = 0; push();
@@ -1431,7 +1436,7 @@ int main(int argc, char **argv) {
     expect("after LOAD: a 4th step, THRU, with SKIP", L.view == LV_CAL_STEP && L.cal_step == 3 && !strcmp(sim_keys[1], "SKIP"));
     screen("cal_thru");
     keyl("MEASURE");
-    expect("THRU measured: saved with it", L.view == LV_CAL_DONE && (slots[0]._cal_status & CALSTAT_THRU));
+    expect("THRU measured: saved with it, as Et (cal_done() turns THRU into ET)", L.view == LV_CAL_DONE && (slots[0]._cal_status & CALSTAT_ET) && !(slots[0]._cal_status & CALSTAT_THRU));
     screen("cal_done_thru");
     long_push(); L.sel = LM_CAL; push(); loop_once(); screen("cal_setup_s21");
     expect("the list says SAVED+S21", strstr(l_cal_value(0), "SAVED+S21") != NULL);
