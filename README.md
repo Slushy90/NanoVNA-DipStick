@@ -1,54 +1,100 @@
 # DipStick Lite in landscape for the 2.8" NanoVNA-H
 
-**Unofficial fork by C0zy.** The `landscape` branch builds DipStick Lite for the
-2.8" NanoVNA-H in landscape (320 x 240) instead of portrait. Tested on a 2.8"
-NanoVNA-H only; it is not for the 4" NanoVNA-H4. It is Dude Tested's
-Lite 0.18 (test 3) with only the screen layout changed: measuring, calibration and settings
-storage are untouched, and calibrations carry over from official Lite.
+**Unofficial fork by C0zy.** Dude Tested's DipStick Lite (0.18 test 3) for the 2.8"
+NanoVNA-H, turned on its side to use the whole 320 x 240 screen, with a few extras.
+Tested on a 2.8" NanoVNA-H only: it is **not** for the 4" NanoVNA-H4. Calibrations carry
+over from official Lite. Please report problems with this fork here, not on
+HamRadioDude's repo.
 
-- Build: `make TARGET=F072 SMITH=1 LANDSCAPE=1` (or without `SMITH=1` for the SD card version).
-  Without `LANDSCAPE=1` the build is the official portrait Lite.
-- Settings → Screen chooses **ports left** or **ports right**.
-- Lists read DOWN, UP, OPEN, MENU, with arrows where more rows are above or below.
-- The Calibrate list shows **SAVED** or **NO CAL** for each range.
-- SWR chart scale: **AUTO** (1-2, 1-3, 1-4 or 1-10, the smallest that fits the sweep) or
-  a fixed scale: tap the scale numbers or the AUTO / FIXED tag to change it (not saved).
-- Antenna Check's small graph scales itself to the dip (1.3 x the best SWR), so the dip
-  fills it; the band edges may run off the top.
-- About links this fork beside the original.
-- HF Overview: CHECK opens Antenna Check with the marker as the target, or Tune Mode
-  at the marker's frequency when it is between bands.
-- The number pad's keys fill the right of the screen, with the number on the left.
-- **S21 (landscape build only):** Calibrate has an optional 4th step, THRU (PORT 1 joined
-  to PORT 2 with your leads and a barrel; SKIP for antennas only), and the list shows
-  SAVED+S21 for a range that has one. **Thru Check** then measures loss through a cable,
-  attenuator or filter: FLEX holds one frequency and sweeps it fast, with the best and
-  worst since RESET and a strip of every reading, so a bad joint shows as a drop while the
-  cable is flexed (STEADY, WOBBLE, DROPOUT); SWEEP shows the loss across the range, the
-  least and most, and the 3 dB pass band. CHOKE shows the same sweep as the ohms of a
-  common-mode choke wired in series between the ports (Z = 100 (1/S21 - 1)), on a log
-  scale with lines at 1k and 5k, judged at the marker (WEAK, OK, GOOD, or OPEN? when
-  nothing is joined).
-- Every screen is laid out in landscape, including 0.18's Custom range.
-- Please report landscape problems on this fork, not on HamRadioDude's repo.
+## What it does, in plain words
 
-| Menu | Antenna Check | Antenna Check: no dip |
+**Antennas**
+- **Antenna Check:** tells you the best SWR on a band and whether to make the antenna
+  **longer or shorter**, and by about how much. If the antenna doesn't match anywhere
+  (SWR 10 or more everywhere) it says **NO DIP** instead of guessing.
+- **Tune Mode:** live SWR at one frequency, fast, for adjusting an antenna or tuner while
+  you watch.
+- **SWR chart:** SWR across the band. The scale picks itself (1-2, 1-3, 1-4 or 1-10), or
+  tap the scale to fix it.
+- **Smith chart:** the antenna's impedance, for those who want it.
+- **HF Overview:** SWR from 1.5 to 31 MHz in one sweep, so you can see every band an
+  antenna works on. **CHECK** opens the band under the marker, or Tune Mode at that exact
+  frequency if it's between bands.
+- **Custom range:** type your own start and end frequency for anything not in the band list.
+
+**Coax and cables**
+- **Cable Check:** how long a cable is, or how far down it a fault is.
+- **Coax Test:** works out an unknown coax's impedance (50 or 75 ohms) and velocity factor.
+
+**Through measurements (PORT 1 to PORT 2)** *(this fork only)*
+- **THRU calibration:** an optional 4th step in Calibrate: join your two leads with a
+  barrel. Skip it if you only check antennas.
+- **Thru Check, FLEX:** for finding a bad joint. Connect the cable between the leads and
+  flex it: the loss is shown live with a scrolling strip, and any drop is held on screen
+  (**STEADY**, **WOBBLE**, **DROPOUT**, or **NO SIGNAL** for an open cable).
+- **Thru Check, SWEEP:** loss across a range: for patch leads, attenuators and filters,
+  including a filter's pass band.
+- **Choke Check:** how well a common-mode choke blocks, in ohms, across HF. Wire the
+  winding in series between the ports and move the marker to your band: **WEAK** under
+  1000 ohms, **OK** to 5000, **GOOD** above. Handy for end-fed antennas.
+
+**Easier to use**
+- Big keys along the bottom, lists that read DOWN, UP, OPEN, MENU, and arrows where
+  there's more above or below.
+- **Ports left or right:** Settings → Screen turns the display to suit how you hold it.
+- The Calibrate list shows which ranges are **SAVED**, **SAVED+S21** (with a THRU) or
+  have **NO CAL**.
+- A bigger number pad for typing frequencies.
+
+**Screenshots**
+- The [capture page](https://slushy90.github.io/NanoVNA-DipStick/) takes a picture of
+  the NanoVNA's screen over USB, in Chrome on an Android phone (with an OTG adapter) or a
+  PC. Nothing extra is needed in the firmware.
+
+## Flashing and building
+
+- Download a test build from the chat or build one, then flash it with STM32CubeProgrammer
+  (DFU) with **Full chip erase unticked**, so your calibrations are kept.
+- Build: `make TARGET=F072 SMITH=1 LANDSCAPE=1` (Smith chart), or without `SMITH=1` for
+  the SD card version. Without `LANDSCAPE=1` you get the official portrait Lite, unchanged.
+- The through measurements are in the landscape build only.
+
+## Screens
+
+Pictures from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
+
+**Antennas**
+
+| Menu | Antenna Check | No dip |
 |---|---|---|
-| ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![Antenna Check: no dip](doc/dt-lite-landscape/no-dip.png) |
-| **Calibrate** | **Calibration warning** | **THRU step** |
-| ![Calibrate](doc/dt-lite-landscape/calibrate-list.png) | ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) | ![THRU step](doc/dt-lite-landscape/thru-step.png) |
-| **Calibrated** | **Thru Check: FLEX** | **Thru Check: dropout** |
-| ![Calibrated](doc/dt-lite-landscape/calibrated.png) | ![Thru Check: FLEX](doc/dt-lite-landscape/thru-flex.png) | ![Thru Check: dropout](doc/dt-lite-landscape/thru-dropout.png) |
-| **Thru Check: SWEEP** | **Tune Mode** | **Number pad** |
-| ![Thru Check: SWEEP](doc/dt-lite-landscape/thru-sweep.png) | ![Tune Mode](doc/dt-lite-landscape/tune.png) | ![Number pad](doc/dt-lite-landscape/number-pad.png) |
-| **SWR chart** | **Smith chart** | **HF Overview** |
-| ![SWR chart](doc/dt-lite-landscape/swr-chart.png) | ![Smith chart](doc/dt-lite-landscape/smith.png) | ![HF Overview](doc/dt-lite-landscape/hf-overview.png) |
-| **Bands: Custom** | **Cable Check** | **Coax Test** |
-| ![Bands: Custom](doc/dt-lite-landscape/bands-custom.png) | ![Cable Check](doc/dt-lite-landscape/cable-check.png) | ![Coax Test](doc/dt-lite-landscape/coax-test.png) |
+| ![Menu](doc/dt-lite-landscape/menu.png) | ![Antenna Check](doc/dt-lite-landscape/antenna-check.png) | ![No dip](doc/dt-lite-landscape/no-dip.png) |
+| **Tune Mode** | **SWR chart** | **Smith chart** |
+| ![Tune Mode](doc/dt-lite-landscape/tune.png) | ![SWR chart](doc/dt-lite-landscape/swr-chart.png) | ![Smith chart](doc/dt-lite-landscape/smith.png) |
+| **HF Overview** | **Bands: Custom** | **Number pad** |
+| ![HF Overview](doc/dt-lite-landscape/hf-overview.png) | ![Bands: Custom](doc/dt-lite-landscape/bands-custom.png) | ![Number pad](doc/dt-lite-landscape/number-pad.png) |
+
+**Through measurements**
+
+| THRU step | Calibrated with THRU | Calibrate list |
+|---|---|---|
+| ![THRU step](doc/dt-lite-landscape/thru-step.png) | ![Calibrated with THRU](doc/dt-lite-landscape/calibrated.png) | ![Calibrate list](doc/dt-lite-landscape/calibrate-list.png) |
+| **FLEX: steady** | **FLEX: dropout** | **SWEEP: a filter** |
+| ![FLEX: steady](doc/dt-lite-landscape/thru-flex.png) | ![FLEX: dropout](doc/dt-lite-landscape/thru-dropout.png) | ![SWEEP: a filter](doc/dt-lite-landscape/thru-sweep.png) |
+| **Choke Check** | **Choke Check: nothing joined** | **No THRU calibration yet** |
+| ![Choke Check](doc/dt-lite-landscape/choke.png) | ![Choke Check: nothing joined](doc/dt-lite-landscape/choke-open.png) | ![No THRU calibration yet](doc/dt-lite-landscape/thru-nocal.png) |
+
+**Cables, calibration and settings**
+
+| Cable Check | Coax Test | Calibration warning |
+|---|---|---|
+| ![Cable Check](doc/dt-lite-landscape/cable-check.png) | ![Coax Test](doc/dt-lite-landscape/coax-test.png) | ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) |
 | **Settings** |  |  |
 | ![Settings](doc/dt-lite-landscape/settings.png) |  |  |
 
-Screenshots from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`).
+**Capture page** (on a phone)
+
+<img src="doc/dt-lite-landscape/capture-page.png" width="260" alt="Capture page">
+
 The original README (Dude Tested's, for the H4 and the H) follows.
 
 ---
