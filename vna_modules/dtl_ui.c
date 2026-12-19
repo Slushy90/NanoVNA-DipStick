@@ -1819,9 +1819,9 @@ static void l_thru_screen(void) {
   if (!l_live) l_hline(80, C_LINE);
   l_fmt_mhz(b, sizeof b, L.th_f);
   l_row(84, "FREQUENCY (TAP OR JOG)", b, C_ACCENT);
-  if (L.have) plot_printf(b, sizeof b, "%.2f dB", ARG_F(drop)); else b[0] = 0;
+  if (L.have) plot_printf(b, sizeof b, drop >= 9.95f ? "%.1f dB" : "%.2f dB", ARG_F(drop)); else b[0] = 0;
   l_row(98, "WORST DROP SINCE RESET", b, drop >= 3.0f ? C_WARN : drop >= 0.5f ? C_ACCENT : C_TEXT);
-  if (L.have) plot_printf(b, sizeof b, "%.2f to %.2f dB", ARG_F(L.th_min), ARG_F(L.th_max)); else b[0] = 0;
+  if (L.have) plot_printf(b, sizeof b, L.th_max >= 9.95f ? "%.1f to %.1f dB" : "%.2f to %.2f dB", ARG_F(L.th_min), ARG_F(L.th_max)); else b[0] = 0;
   l_row(112, "LOSS, BEST TO WORST", b, C_TEXT);
   // The strip, its scale the smallest that holds the worst drop (it only grows till RESET)
   int sc = L.th_sc;

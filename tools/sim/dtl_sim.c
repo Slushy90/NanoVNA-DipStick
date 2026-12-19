@@ -1447,7 +1447,7 @@ int main(int argc, char **argv) {
     expect("Thru Check FLEX at 10 MHz, one frequency, fast", L.view == LV_THRU && !L.th_sweep && L.th_f == 10000000 && sweep_points == SWEEP_POINTS_MIN && frequency0 == 10000000);
     expect("a good cable reads its loss, 0.30 dB", L.have && fabsf(L.th_loss - 0.3f) < 0.02f);
     { // the big number stays in its place for every size of reading (it once ran past "dB")
-      static const double v[] = {-0.04, -0.3, -2.5, -12.0, 0.06, 9.99, 12.3, 45.6, 99.7};
+      static const double v[] = {-0.04, -0.3, -2.5, -12.0, 0.06, 9.99, 12.3, 87.2, 99.7};
       for (int k = 0; k < 9; k++) {
         thru_db = v[k]; keyl("RESET"); loop_once(); loop_once();
         int right = 0;
