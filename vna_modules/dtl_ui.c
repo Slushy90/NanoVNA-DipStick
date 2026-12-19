@@ -1797,11 +1797,14 @@ static void l_thru_screen(void) {
     return;
   }
   // FLEX: the loss now (big), the verdict, best and worst since RESET, the strip
-  if (!l_live) l_text(150, 54, 0, 2, C_TEXT, C_BG, "dB");
+  if (!l_live) l_text(159, 54, 0, 2, C_TEXT, C_BG, "dB");
   if (L.have) {                                  // four characters at most: the huge digits are wide
-    if (L.th_loss >= 99.5f) strcpy(b, "HIGH");
-    else plot_printf(b, sizeof b, L.th_loss < 9.995f && L.th_loss > -9.995f ? "%.2f" : "%.1f", ARG_F(L.th_loss));
-    l_textf(138, 24, 2, 5, C_TEXT, C_BG, 132, b);
+    float v = L.th_loss;
+    if (v < 0 && v > -0.05f) v = 0;              // just below 0 after a THRU calibration: noise, not gain
+    if (v >= 99.5f) strcpy(b, "HIGH");
+    else if (v <= -9.5f) plot_printf(b, sizeof b, "%d", (int)(v - 0.5f));          // -12
+    else plot_printf(b, sizeof b, v < 0 || v >= 9.995f ? "%.1f" : "%.2f", ARG_F(v));  // -2.5, 12.3, 0.30
+    l_textf(155, 24, 2, 5, C_TEXT, C_BG, 151, b);        // "0.00", the widest, is 150 pixels
   }
   float drop = L.have ? L.th_max - L.th_base : 0;
   if (drop < 0) drop = 0;
@@ -1811,8 +1814,8 @@ static void l_thru_screen(void) {
   else if (L.have && drop >= 3.0f) { v = "DROPOUT"; vc = C_WARN; sub = "It dropped out."; }
   else if (L.have && drop >= 0.5f) { v = "WOBBLE"; vc = C_ACCENT; sub = "Loss came and went."; }
   else if (L.have) { v = "STEADY"; vc = C_GOOD; sub = "Flex it and watch."; }
-  l_textf(L_W - 8, 28, 2, 2, vc, C_BG, 130, v);
-  l_textf(L_W - 8, 56, 2, 1, C_MUTED, C_BG, 128, sub);
+  l_textf(L_W - 8, 28, 2, 2, vc, C_BG, 120, v);
+  l_textf(L_W - 8, 56, 2, 1, C_MUTED, C_BG, 120, sub);
   if (!l_live) l_hline(80, C_LINE);
   l_fmt_mhz(b, sizeof b, L.th_f);
   l_row(84, "FREQUENCY (TAP OR JOG)", b, C_ACCENT);

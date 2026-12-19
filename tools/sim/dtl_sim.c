@@ -1446,6 +1446,19 @@ int main(int argc, char **argv) {
     thru_db = 0.3; L.sel = LM_THRU; push(); loop_once(); loop_once(); loop_once();
     expect("Thru Check FLEX at 10 MHz, one frequency, fast", L.view == LV_THRU && !L.th_sweep && L.th_f == 10000000 && sweep_points == SWEEP_POINTS_MIN && frequency0 == 10000000);
     expect("a good cable reads its loss, 0.30 dB", L.have && fabsf(L.th_loss - 0.3f) < 0.02f);
+    { // the big number stays in its place for every size of reading (it once ran past "dB")
+      static const double v[] = {-0.04, -0.3, -2.5, -12.0, 0.06, 9.99, 12.3, 45.6, 99.7};
+      for (int k = 0; k < 9; k++) {
+        thru_db = v[k]; keyl("RESET"); loop_once(); loop_once();
+        int right = 0;
+        for (int y = 24; y < 76; y++) for (int x = 0; x < 159; x++) { unsigned char *q = fb[y][x]; if (q[0] > 200 && q[1] > 200 && q[2] > 200 && x > right) right = x; }
+        char nm[40]; snprintf(nm, sizeof nm, "thru_big_%d", k); screen(nm);
+        char t[80]; snprintf(t, sizeof t, "big number for %.2f dB ends before \"dB\" (x %d)", v[k], right);
+        int left = 999; for (int y = 24; y < 76; y++) for (int x = 0; x < 150; x++) { unsigned char *q = fb[y][x]; if (q[0] > 200 && q[1] > 200 && q[2] > 200 && x < left) left = x; }
+        expect(t, right < 157 && left >= 2);
+      }
+      thru_db = 0.3; keyl("RESET"); loop_once(); loop_once();
+    }
     for (int i = 0; i < 20; i++) loop_once();
     expect("...steady: the worst drop under 0.5 dB", L.th_max - L.th_base < 0.5f);
     screen("thru_flex_steady"); live_check("Thru Check FLEX, steady");
