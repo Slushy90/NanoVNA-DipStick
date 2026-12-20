@@ -8,6 +8,7 @@
   - inside a listed band (e.g. 14.190 MHz): straight to that band
   - inside your Custom range: straight to Custom
   - anywhere else (e.g. 5.505 MHz): tap once and it asks, tap again and the Custom range moves to centre on it (2% either side, at least 50 kHz)
+- **Custom range is quicker to change.** Choosing **Custom** on the Bands list, or tapping **Custom** in the title bar of Antenna Check or the SWR/Smith chart, goes straight to typing a new start and end. The pad shows the range you have now, and **KEEP** (where BACK was) keeps it. A new range opens on the screen you typed it from.
 - **TARGET outside the Custom range** now offers to move the range there ("Move Custom here? Press again.") instead of only saying it's outside the sweep.
 - **Fixed:** after a "press again" warning, typing a different number now needs its own confirmation.
 - Moving the Custom range clears the **Custom** calibration only. Your other calibrations are untouched, and a wider one that covers the new range (e.g. HF ALL for 5.5 MHz) is used automatically.
@@ -24,7 +25,7 @@ Full guide with pictures: **[INSTALL.md](https://github.com/Slushy90/NanoVNA-Dip
 - **SWR chart:** SWR across the band. The scale picks itself (1-2, 1-3, 1-4 or 1-10), or tap the scale to fix it.
 - **Smith chart:** the antenna's impedance, for those who want it.
 - **HF Overview:** SWR from 1.5 to 31 MHz in one sweep, so you can see every band an antenna works on. **CHECK** opens the band under the marker, or Tune Mode at that exact frequency if it's between bands.
-- **Custom range:** type your own start and end frequency for anything not in the band list (marine VHF, PMR, AIS...). Typing a TARGET outside it offers to move the range there.
+- **Custom range:** type your own start and end frequency for anything not in the band list (marine VHF, PMR, AIS...). Choose **Custom** on the Bands list, or tap **Custom** in the title bar, to type a new range; **KEEP** keeps the one you have. Typing a TARGET outside it offers to move the range there.
 
 **Coax and cables**
 - **Cable Check:** how long a cable is, or how far down it a fault is.
@@ -50,4 +51,4 @@ Full guide with pictures: **[INSTALL.md](https://github.com/Slushy90/NanoVNA-Dip
 - Based on Dude Tested's DipStick Lite **0.18 test 3**, Smith chart build (`make TARGET=F072 SMITH=1 LANDSCAPE=1`).
 - For the 2.8" NanoVNA-H only. Unofficial: questions in [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions), problems in [Issues](https://github.com/Slushy90/NanoVNA-DipStick/issues), not on Dude Tested's repo.
 
-SHA-256: `e2b50f38b5fb3d9f7648a70d0283e9264eb8b4719b360333ce8fc56e828aa08e`
+SHA-256: `9a146e6efb11d2d68d85c93619a839d87426a616b88ebe8d38ccb18a7fe5d9f6`

@@ -28,7 +28,9 @@ HamRadioDude's repo.
   antenna works on. **CHECK** opens the band under the marker, or Tune Mode at that exact
   frequency if it's between bands.
 - **Custom range:** type your own start and end frequency for anything not in the band list
-  (marine VHF, PMR, AIS...). Typing a TARGET outside it offers to move the range there.
+  (marine VHF, PMR, AIS...). Choose **Custom** on the Bands list, or tap **Custom** in the
+  title bar, to type a new range; **KEEP** keeps the one you have. Typing a TARGET outside
+  it offers to move the range there.
 
 **Coax and cables**
 - **Cable Check:** how long a cable is, or how far down it a fault is.
