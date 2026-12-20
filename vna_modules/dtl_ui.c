@@ -167,6 +167,9 @@ static struct {
   uint8_t kp_target;                     // 1: opened from Antenna Check, to type the TARGET; 2, 3: the custom range's start, end
   uint8_t kp_armed;                      // custom range: the last slot holds another calibration, press again to replace it
   freq_t kp_lo;                          // custom range: the start typed
+#ifdef DT_LITE_LANDSCAPE
+  uint8_t kp_ret;                        // custom range: the screen to show it on (Antenna Check, SWR or Smith chart)
+#endif
   const char *kp_err;
 #ifdef L_THRU
   // Thru Check: FLEX (one frequency, fast, held best and worst) or SWEEP (loss across a range)
@@ -523,6 +526,9 @@ static const char l_kp_keys[12] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', 
 
 static void l_kp_open(uint8_t target) {
   L.kp[0] = 0; L.kp_err = NULL; L.kp_target = target; L.kp_armed = 0;
+#ifdef DT_LITE_LANDSCAPE
+  if (target == 2) L.kp_ret = (L.view == LV_CHART || L.view == LV_SMITH) ? L.view : LV_CHECK;
+#endif
   l_go(LV_KEYPAD, 0);
 }
 // Custom range: keep its edges in the last slot (calibrated already if they are the same)
@@ -683,6 +689,10 @@ static void l_kp_enter(uint32_t unit) {
   }
 #endif
   uint8_t back = L.kp_target >= 2 ? LV_BANDS : L.kp_target ? LV_CHECK : LV_TUNE;
+#ifdef DT_LITE_LANDSCAPE
+  // Custom, nothing typed: keep the range there is and open it
+  if (!L.kp[0] && (L.kp_target == 2 || L.kp_target == 3) && dt_custom_hi) { l_open_band(DT_BAND_CUSTOM); l_go(L.kp_ret, 0); return; }
+#endif
   if (!L.kp[0]) { l_go(back, back == LV_BANDS ? DT_BAND_CUSTOM : 0); return; }   // nothing typed: back unchanged
   freq_t f = l_kp_value(unit);
   if (L.kp_target >= 2) {                        // the custom range: its start, then its end
@@ -695,7 +705,11 @@ static void l_kp_enter(uint32_t unit) {
     }
     l_custom_store(L.kp_lo, f);
     l_open_band(DT_BAND_CUSTOM);
+#ifdef DT_LITE_LANDSCAPE
+    l_go(L.kp_ret, 0);                           // back where it was typed from
+#else
     l_go(LV_CHECK, 0);
+#endif
     return;
   }
   if (L.kp_target) {                             // the TARGET: anywhere in the sweep on screen
@@ -1998,10 +2012,14 @@ static void l_keypad_screen(void) {
   // The number, right-aligned against the pad; the help or error message under it,
   // on two lines, redrawn only when it changes (the pad stays up while Tune sweeps)
   static const char *kp_msg;
-  static char from[40];
+  static char from[64];
   const char *m = "Type it, then" L_NL "press kHz" L_NL "or MHz.";
   if (L.kp_target == 3) {                         // custom range: the start already typed
     plot_printf(from, sizeof from, "From %u.%03u MHz.\nType the end.", (unsigned)(L.kp_lo / 1000000), (unsigned)(L.kp_lo / 1000 % 1000));
+    m = from;
+  } else if (L.kp_target == 2 && dt_custom_hi) {  // a range is set: what BACK keeps
+    plot_printf(from, sizeof from, "Now %u.%03u-%u.%03u\nType the start,\nor KEEP it.",
+                (unsigned)(dt_custom_lo / 1000000), (unsigned)(dt_custom_lo / 1000 % 1000), (unsigned)(dt_custom_hi / 1000000), (unsigned)(dt_custom_hi / 1000 % 1000));
     m = from;
   }
   if (L.kp_err) m = L.kp_err;
@@ -2018,7 +2036,12 @@ static void l_keypad_screen(void) {
   if (L.kp_target == 3) { plot_printf(from, sizeof from, "From %u.%03u MHz. Type the end.", (unsigned)(L.kp_lo / 1000000), (unsigned)(L.kp_lo / 1000 % 1000)); hint = from; }
   l_textf(8, 68, 0, 1, L.kp_err ? C_WARN : C_MUTED, C_BG, L_W - 16, L.kp_err ? L.kp_err : hint);
 #endif
+#ifdef DT_LITE_LANDSCAPE
+  // A Custom range already set: the way out keeps it, and says so
+  l_keys((L.kp_target == 2 || L.kp_target == 3) && dt_custom_hi ? "KEEP" : "BACK", L.kp_target == 1 ? "RESET" : NULL, "kHz", "MHz");
+#else
   l_keys("BACK", L.kp_target == 1 ? "RESET" : NULL, "kHz", "MHz");    // RESET: the target back to the MODE's frequency
+#endif
 }
 
 static void l_render(void) {
@@ -2085,6 +2108,7 @@ static void l_back(void) {
 #ifdef L_THRU
     case LV_THRU: l_th_leave(); l_go(LV_MENU, LM_THRU); break;
     case LV_KEYPAD: if (L.kp_target == L_KP_THRU) { l_go(LV_THRU, 0); break; }
+      if ((L.kp_target == 2 || L.kp_target == 3) && dt_custom_hi) { l_open_band(DT_BAND_CUSTOM); l_go(L.kp_ret, 0); break; }   // KEEP: the range there is
 #else
     case LV_KEYPAD:
 #endif
@@ -2162,7 +2186,11 @@ static void l_select(void) {
       }
       break;
     case LV_BANDS:
+#ifdef DT_LITE_LANDSCAPE
+      if (L.sel == DT_BAND_CUSTOM) { l_kp_open(2); break; }   // Custom: type a range (BACK keeps the one there is)
+#else
       if (L.sel == DT_BAND_CUSTOM && !dt_custom_hi) { l_kp_open(2); break; }   // nothing typed yet: type it
+#endif
       l_open_band(L.sel); l_go(LV_CHECK, 0); break;
     case LV_CAL_SETUP:
       if (L.sel == L_CAL_PRESETS && !dt_custom_hi) { l_kp_open(2); break; }
@@ -2357,6 +2385,10 @@ static void l_touch(int x, int y) {
     return;
   }
   if (L.view == LV_ABOUT) { if (L.about_taps < 5 && ++L.about_taps == 5) L.dirty = true; return; }
+#ifdef DT_LITE_LANDSCAPE
+  // "Custom" in the title bar of Antenna Check or a chart: type a new range
+  if (y < L_BAR_H && dt_band == DT_BAND_CUSTOM && (L.view == LV_CHECK || L.view == LV_CHART || L.view == LV_SMITH)) { l_kp_open(2); return; }
+#endif
   if (L.view == LV_KEYPAD) {
     if (y >= L_KP_Y && x >= L_KP_X) {
       int r = (y - L_KP_Y) / L_KP_ROW_H, c = (x - L_KP_X) / L_KP_COL_W;

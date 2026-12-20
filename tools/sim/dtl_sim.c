@@ -1465,6 +1465,20 @@ int main(int argc, char **argv) {
     expect("...typing again cancels the offer", !L.kp_armed);
     keyl("MHz"); keyl("MHz");
     expect("MHz twice: Custom on 7.1 MHz, TARGET there", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo <= 7100000 && dt_custom_hi >= 7100000 && dt_target_freq == 7100000);
+    // Choosing Custom (list or title bar) types a range; KEEP keeps the one there is
+    l_go(LV_BANDS, DT_BAND_CUSTOM); loop_once(); keyl("OPEN"); loop_once();
+    expect("Bands, Custom, OPEN: type a range, KEEP on the way out", L.view == LV_KEYPAD && L.kp_target == 2 && sim_keys[0] && !strcmp(sim_keys[0], "KEEP"));
+    screen("custom_keep_pad");
+    { freq_t lo = dt_custom_lo, hi = dt_custom_hi; keyl("KEEP"); loop_once();
+      expect("KEEP: Antenna Check on the same Custom range", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo == lo && dt_custom_hi == hi); }
+    l_go(LV_CHART, 0); loop_once();
+    tap(60, 8); loop_once();
+    expect("SWR chart on Custom, tap the title: type a range", L.view == LV_KEYPAD && L.kp_target == 2);
+    l_kp_press('1'); l_kp_press('4'); keyl("MHz"); l_kp_press('1'); l_kp_press('4'); l_kp_press('.'); l_kp_press('4'); keyl("MHz");
+    if (L.view == LV_KEYPAD && L.kp_armed) keyl("MHz");
+    expect("...14 to 14.4 MHz typed: back on the SWR chart, Custom 14-14.4", L.view == LV_CHART && dt_band == DT_BAND_CUSTOM && dt_custom_lo == 14000000 && dt_custom_hi == 14400000);
+    l_go(LV_CHECK, 0); loop_once(); tap(60, 8); loop_once(); keyl("MHz"); loop_once();
+    expect("a unit key with nothing typed also keeps it", L.view == LV_CHECK && dt_custom_lo == 14000000);
     l_custom_store(50000000, 54000000);           // as the later tests expect
     for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
   }
