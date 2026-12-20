@@ -1698,8 +1698,9 @@ static void l_about_screen(void) {
 #ifdef DT_LITE_LANDSCAPE
   // Landscape: this build's fork beside the original's link, and the easter egg
   // top right (at the bottom it would sit under the keys)
-  l_text(176, 160, 0, 1, C_ACCENT, C_BG, "Landscape by C0zy");
-  l_lines(176, 172, 1, C_MUTED, 12, "github.com/Slushy90/\nNanoVNA-DipStick");
+  // (from y 156: the credits above run under this column as far down as "...by edy555.")
+  l_text(176, 156, 0, 1, C_ACCENT, C_BG, "Landscape by Slushy90");
+  l_lines(176, 168, 1, C_MUTED, 11, "github.com/Slushy90/\nNanoVNA-DipStick/\nreleases");   // where the builds are
   if (L.about_taps >= 5) {
     l_fill(L_W - 200, 24, 192, 34, C_ACCENT);
     l_text(L_W - 104, 32, 1, 2, C_BG, C_ACCENT, "DUDE APPROVED");
