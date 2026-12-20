@@ -118,7 +118,8 @@ are **SAVED**.
 a picture of the NanoVNA's screen over USB. It works in Chrome on a PC, or on an
 Android phone with a USB OTG adapter, and needs nothing installed. Switch the NanoVNA
 on normally (not in update mode), open the page, then press CONNECT and CAPTURE.
-The About picture above was taken with it.
+The About picture above was taken with it. Share your captures (an antenna's SWR, a
+choke, a filter) in **[Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell)**.
 
 ---
 
@@ -154,6 +155,6 @@ The About picture above was taken with it.
   [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick/releases),
   then repeat Parts 3 and 5 with it. Your calibrations carry over.
 
-**Still stuck?** Open an issue on
+**Still stuck?** Ask in [Discussions Q&A](https://github.com/Slushy90/NanoVNA-DipStick/discussions), or open an issue on
 [this fork](https://github.com/Slushy90/NanoVNA-DipStick/issues), not on Dude Tested's,
 with a photo of the screen and the log from STM32CubeProgrammer.

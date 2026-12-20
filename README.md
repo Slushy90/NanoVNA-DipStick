@@ -9,6 +9,8 @@ HamRadioDude's repo.
 **Download:** the latest firmware (.bin) is on the
 [Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest).
 **New to flashing?** Follow the step-by-step [installation guide](INSTALL.md), with pictures.
+**Questions, or something to show off?** Use [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions): Q&A for help, and
+[Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell) for your captures and antennas.
 
 ## What it does, in plain words
 
@@ -53,7 +55,8 @@ HamRadioDude's repo.
 **Screenshots**
 - The [capture page](https://slushy90.github.io/NanoVNA-DipStick/) takes a picture of
   the NanoVNA's screen over USB, in Chrome on an Android phone (with an OTG adapter) or a
-  PC. Nothing extra is needed in the firmware.
+  PC. Nothing extra is needed in the firmware. Share yours in
+  [Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell).
 
 ## Flashing and building
 
