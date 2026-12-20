@@ -108,6 +108,8 @@ put. Wait for **100%** and a message that the download is complete.
 4. To check the version: **MENU → Settings → About**. It says
    **"Landscape by Slushy90"**, with the address of the releases page.
 
+![About: Landscape by Slushy90](doc/install/08-about.png)
+
 That's it. Your old calibrations still work: the Calibrate list shows which ranges
 are **SAVED**.
 
@@ -116,12 +118,13 @@ are **SAVED**.
 a picture of the NanoVNA's screen over USB. It works in Chrome on a PC, or on an
 Android phone with a USB OTG adapter, and needs nothing installed. Switch the NanoVNA
 on normally (not in update mode), open the page, then press CONNECT and CAPTURE.
+The About picture above was taken with it.
 
 ---
 
 ## If something goes wrong
 
-**The Port stays on "No DFU..." after refresh**
+### The Port stays on "No DFU..." after refresh
 
 - Check the screen is **white**. If not, repeat Part 3 step 3.
 - Try a **different USB cable** (charge-only cables are the most common cause) and
@@ -129,23 +132,23 @@ on normally (not in update mode), open the page, then press CONNECT and CAPTURE.
 - If the cable and port are fine, reinstall STM32CubeProgrammer: it installs the DFU
   driver.
 
-**An error while programming**
+### An error while programming
 
 - Click **Disconnect**, switch the NanoVNA off and on in update mode again (white
   screen), then **Connect** and **Start Programming** again. You can't damage it by
   retrying: the chip's update mode is built in and can't be overwritten.
 
-**The screen stays white or blank after restarting**
+### The screen stays white or blank after restarting
 
 - Switch it off and on once more. If it's still blank, flash the .bin again from
   Part 3.
 
-**Calibrations are missing**
+### Calibrations are missing
 
 - Flash your **backup** from Part 4 the same way as in Part 5, choosing the backup
   .bin instead. Everything goes back exactly as it was.
 
-**Going back to official DipStick Lite**
+### Going back to official DipStick Lite
 
 - Download Dude Tested's Lite .bin from
   [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick/releases),
