@@ -10,6 +10,7 @@
   - anywhere else (e.g. 5.505 MHz): tap once and it asks, tap again and the Custom range moves to centre on it (2% either side, at least 50 kHz)
 - **Custom range is quicker to change.** Choosing **Custom** on the Bands list, or tapping **Custom** in the title bar of Antenna Check or the SWR/Smith chart, goes straight to typing a new start and end. The pad shows the range you have now, and **KEEP** (where BACK was) keeps it. A new range opens on the screen you typed it from.
 - **TARGET outside the Custom range** now offers to move the range there ("Move Custom here? Press again.") instead of only saying it's outside the sweep.
+- **About** now shows the version: "Landscape v1.2", under the Lite version.
 - **Fixed:** after a "press again" warning, typing a different number now needs its own confirmation.
 - Moving the Custom range clears the **Custom** calibration only. Your other calibrations are untouched, and a wider one that covers the new range (e.g. HF ALL for 5.5 MHz) is used automatically.
 
@@ -51,4 +52,4 @@ Full guide with pictures: **[INSTALL.md](https://github.com/Slushy90/NanoVNA-Dip
 - Based on Dude Tested's DipStick Lite **0.18 test 3**, Smith chart build (`make TARGET=F072 SMITH=1 LANDSCAPE=1`).
 - For the 2.8" NanoVNA-H only. Unofficial: questions in [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions), problems in [Issues](https://github.com/Slushy90/NanoVNA-DipStick/issues), not on Dude Tested's repo.
 
-SHA-256: `9a146e6efb11d2d68d85c93619a839d87426a616b88ebe8d38ccb18a7fe5d9f6`
+SHA-256: `c2a813eb8d93208f4804650e45b705984f9d8b0d6ea1a8dface0e319af01aac9`
