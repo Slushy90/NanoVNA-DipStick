@@ -483,9 +483,11 @@ static void l_band_step(int dir) {
 }
 
 static void l_tune_apply(void) {
+  bool was = l_cal_ok();
   dt_tune_set(L.tune_f);
   L.tune_best = 0;
-  L.live = true;
+  if (l_cal_ok() != was) L.dirty = true;             // the title gains or loses NO CAL
+  else L.live = true;
 }
 
 static void l_tune_open(void) {
@@ -1289,7 +1291,7 @@ static void l_tune_check(void) {
 #endif
 static void l_tune_screen(void) {
   char b[32];
-  l_title("TUNE MODE", NULL);
+  l_title("TUNE MODE", l_cal_ok() ? NULL : "NO CAL");
   if (!l_live) l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
   if (L.tune_swr > 0 && L.tune_swr < 10.0f) {
     plot_printf(b, sizeof b, "%.2f", ARG_F(L.tune_swr));

@@ -1038,6 +1038,9 @@ typedef struct {
 // "Custom range", a band whose edges the user types (DipStick Lite 0.18; the H4 gets it in DT-2.0).
 // The other models build without it, so their files stay as they are.
 #define DT_CUSTOM_RANGE
+// Tune Mode on a frequency that no calibration covers measures uncalibrated and says NO CAL; it does
+// not leave the calibration of another range applied (from romeo-echo-mike's #165; on the H4 in DT-2.0).
+#define DT_TUNE_UNCAL
 #endif
 #ifdef DT_CUSTOM_RANGE
 // The custom range is one more row of dt_bands[], after the presets. dt_band_lo/hi give its

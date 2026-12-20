@@ -631,6 +631,9 @@ void dt_tune_reset(void) { dt_tune_slot = -2; }
 int dt_tune_set(freq_t f) {
   int slot = dt_find_cal_slot(f, f);
   if (slot >= 0 && slot != dt_tune_slot) load_properties(slot);
+#ifdef DT_TUNE_UNCAL
+  if (slot < 0) cal_status &= ~CALSTAT_APPLY;        // a calibration for another range would be wrong here
+#endif
   dt_tune_slot = slot;
   set_sweep_points(SWEEP_POINTS_MIN);
   set_sweep_frequency(ST_CW, f);

@@ -80,6 +80,7 @@ static void apply_VNA_mode(int idx, int op) { if (idx == VNA_MODE_CONNECTION && 
 typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
 #define DT_BAND_COUNT     26
 #define DT_CUSTOM_RANGE                   // as nanovna.h for Lite
+#define DT_TUNE_UNCAL                     // as nanovna.h for Lite
 #define DT_BAND_CUSTOM    DT_BAND_COUNT
 #define DT_BANDS_ALL      (DT_BAND_COUNT + 1)
 #define DT_BAND_HF_FIRST    0
@@ -1064,6 +1065,18 @@ int main(int argc, char **argv) {
     { int n = strlen(L.kp); tap(L_KP_X - 20, L_KP_Y + 60); expect("landscape: a tap left of the pad types nothing", (int)strlen(L.kp) == n); }
     { int n = strlen(L.kp); tap(L_W - 2, L_KEYS_Y - 2); expect("landscape: the bottom-right corner of the pad is <", (int)strlen(L.kp) == n - 1); }
 #endif
+    { // No calibration covers the frequency: measured uncalibrated, and the title says so
+      bool used[SAVEAREA_MAX]; memcpy(used, slot_used, sizeof used);
+      int hs = dt_find_cal_slot(7074000, 7074000);
+      for (int vs; (vs = dt_find_cal_slot(146520000, 146520000)) >= 0; ) slot_used[vs] = false;
+      long_push(); tap(120, 100); KP("146.52"); keyl("MHz"); loop_once();
+      expect("Tune Mode where no calibration covers the frequency: it is not applying one", L.view == LV_TUNE && L.tune_f == 146520000 && !(cal_status & CALSTAT_APPLY));
+      screen("tune_no_cal");
+      tap(120, 100); KP("7074"); keyl("kHz"); loop_once();
+      expect("...and back on a calibrated frequency the calibration is applied again", hs >= 0 && L.tune_f == 7074000 && (cal_status & CALSTAT_APPLY));
+      memcpy(slot_used, used, sizeof used);
+      tap(120, 100); KP("5"); keyl("kHz");
+    }
     long_push(); expect("a long push goes back to Tune Mode", L.view == LV_TUNE && L.tune_f == 7074000);
     long_push(); expect("...and from there to the menu", L.view == LV_MENU);
 #undef KP
