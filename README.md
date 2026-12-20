@@ -54,6 +54,8 @@ HamRadioDude's repo.
 - **Ports left or right:** Settings → Screen turns the display to suit how you hold it.
 - The Calibrate list shows which ranges are **SAVED**, **SAVED+S21** (with a THRU) or
   have **NO CAL**.
+- **No false comfort:** with no calibration covering the range, readings turn grey and say
+  **NO CAL** instead of GOOD, so an uncalibrated number can't pass for a real one.
 - A bigger number pad for typing frequencies.
 
 **Screenshots**
@@ -101,8 +103,8 @@ Pictures from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`)
 | Cable Check | Coax Test | Calibration warning |
 |---|---|---|
 | ![Cable Check](doc/dt-lite-landscape/cable-check.png) | ![Coax Test](doc/dt-lite-landscape/coax-test.png) | ![Calibration warning](doc/dt-lite-landscape/calibrate-warning.png) |
-| **Settings** |  |  |
-| ![Settings](doc/dt-lite-landscape/settings.png) |  |  |
+| **Settings** | **Not calibrated** | **Not calibrated: chart** |
+| ![Settings](doc/dt-lite-landscape/settings.png) | ![Not calibrated](doc/dt-lite-landscape/no-cal-check.png) | ![Not calibrated: chart](doc/dt-lite-landscape/no-cal-chart.png) |
 
 **Capture page** (on a phone)
 
