@@ -149,6 +149,9 @@ static struct {
   uint8_t view, sel, top;
   uint8_t cal_range, cal_step, cal_warn, cal_bad;
   uint8_t tune_step, cab_done, saved_coax, about_taps, hf_ok;
+#ifdef DT_LITE_LANDSCAPE
+  uint8_t tune_chk;                      // Tune Mode CHECK tapped once: a second tap moves the Custom range
+#endif
   // Coax Test: step 0 length, 1 open, 2 short, 3 results
   uint8_t cx_step, cx_lstep, cx_err;
   int16_t cx_len10;                      // real length in tenths of a foot or metre, 0 = not given
@@ -535,9 +538,22 @@ static void l_custom_load(void) {
   const properties_t *p = get_properties(L_CUSTOM_SLOT);
   if (p && p->_reserved == DT_CAL_CUSTOM && p->_frequency1 > p->_frequency0) { dt_custom_lo = p->_frequency0; dt_custom_hi = p->_frequency1; }
 }
+#ifdef DT_LITE_LANDSCAPE
+// The Custom range centred on f: 2% either side (at least 50 kHz), in 10 kHz steps, kept
+// within what the unit can sweep. Saving a new range clears the Custom calibration, so callers
+// ask first; the band's sweep (and any wider calibration covering it) carries on as before.
+static void l_custom_around(freq_t f) {
+  freq_t h = f / 50;
+  if (h < 50000) h = 50000;
+  h = (h + 5000) / 10000 * 10000;
+  freq_t lo = f > h + 10000 ? f - h : 10000, hi = f + h > FREQUENCY_MAX ? FREQUENCY_MAX : f + h;
+  l_custom_store(lo, hi);
+}
+#endif
 static void l_kp_press(char c) {
   int n = strlen(L.kp);
   L.kp_err = NULL;
+  L.kp_armed = 0;                                // a changed number needs its own "press again"
   if (c == '<') { if (n) L.kp[n - 1] = 0; }
   else if (n < L_KP_LEN && (c != '.' || !strchr(L.kp, '.'))) { L.kp[n] = c; L.kp[n + 1] = 0; }
   L.live = true;
@@ -683,7 +699,20 @@ static void l_kp_enter(uint32_t unit) {
     return;
   }
   if (L.kp_target) {                             // the TARGET: anywhere in the sweep on screen
-    if (f < frequency0 || f > frequency1) { L.kp_err = "Outside this" L_NL "band's sweep"; L.live = true; return; }
+    if (f < frequency0 || f > frequency1) {
+#ifdef DT_LITE_LANDSCAPE
+      // On the Custom band: move the range here, on a second press (it clears the Custom calibration)
+      if (dt_band == DT_BAND_CUSTOM && f >= 10000 && f <= FREQUENCY_MAX) {
+        if (!L.kp_armed) { L.kp_armed = 1; L.kp_err = "Move Custom here?" L_NL "Replaces its cal." L_NL "Press again."; L.live = true; return; }
+        l_custom_around(f);
+        l_open_band(DT_BAND_CUSTOM);
+        dt_target_freq = f;
+        l_go(LV_CHECK, 0);
+        return;
+      }
+#endif
+      L.kp_err = "Outside this" L_NL "band's sweep"; L.live = true; return;
+    }
     dt_target_freq = f;
     l_go(back, 0);
     return;
@@ -1218,6 +1247,32 @@ static void l_check_screen(void) {
   l_keys("MENU", "BAND-", "BAND+", l_cal_ok() ? "BANDS" : "CAL");
 }
 
+#ifdef DT_LITE_LANDSCAPE
+#define L_TUNE_CHK_X 230                         // Tune Mode's CHECK button, right of the frequency
+static void l_tune_leave(void);
+// CHECK from Tune Mode: Antenna Check at the frequency being tuned, its TARGET exactly there.
+// In a listed band: that band (the narrowest). In the Custom range: Custom. Anywhere else: the
+// Custom range moved to centre on it, on a second tap, since that clears the Custom calibration.
+static void l_tune_check(void) {
+  freq_t f = L.tune_f;
+  int best = -1; freq_t bs = 0;
+  for (int b = 0; b < DT_BAND_COUNT; b++) {
+    freq_t lo = dt_band_lo(b), hi = dt_band_hi(b);
+    if (f >= lo && f <= hi && (best < 0 || hi - lo < bs)) { best = b; bs = hi - lo; }
+  }
+  if (best < 0 && dt_custom_hi > dt_custom_lo && f >= dt_custom_lo && f <= dt_custom_hi) best = DT_BAND_CUSTOM;
+  if (best < 0) {
+    if (!L.tune_chk) { L.tune_chk = 1; L.live = true; return; }
+    l_custom_around(f);
+    best = DT_BAND_CUSTOM;
+  }
+  L.tune_chk = 0;
+  l_tune_leave();
+  l_open_band(best);
+  if (f >= frequency0 && f <= frequency1) dt_target_freq = f;
+  l_go(LV_CHECK, 0);
+}
+#endif
 static void l_tune_screen(void) {
   char b[32];
   l_title("TUNE MODE", NULL);
@@ -1231,9 +1286,24 @@ static void l_tune_screen(void) {
   l_textf(L_W - 8, 32, 2, 1, C_MUTED, C_BG, 70, b);
   int y = 88;
   if (!l_live) l_hline(y - 4, C_LINE);
+#ifdef DT_LITE_LANDSCAPE
+  // CHECK, right of the frequency: Antenna Check at this frequency. Armed (a first tap that would
+  // move the Custom range), the label says so until the second tap or anything else
+  l_textf(8, y, 0, 1, L.tune_chk ? C_WARN : C_MUTED, C_BG, 214, L.tune_chk ? "Moves Custom here: tap again" : "FREQUENCY (TAP TO TYPE)");
+  l_fmt_mhz(b, sizeof b, L.tune_f);
+  l_textf(8, y + 14, 0, 2, C_ACCENT, C_BG, 214, b);
+  static int8_t chk_drawn = -1;                  // the button only when it changes: no flicker each sweep
+  if (!l_live || chk_drawn != L.tune_chk) {
+    l_fill(L_TUNE_CHK_X, y - 2, L_W - 8 - L_TUNE_CHK_X, 36, L.tune_chk ? C_WARN : C_KEY);
+    l_text(L_TUNE_CHK_X + (L_W - 8 - L_TUNE_CHK_X) / 2, y + 8, 1, 2, L.tune_chk ? C_BG : C_TEXT, L.tune_chk ? C_WARN : C_KEY, "CHECK");
+    chk_drawn = L.tune_chk;
+  }
+  y += 44;
+#else
   l_text(8, y, 0, 1, C_MUTED, C_BG, "FREQUENCY (TAP TO TYPE)");
   l_fmt_mhz(b, sizeof b, L.tune_f);
   l_textf(8, y + 14, 0, 2, C_ACCENT, C_BG, L_W - 16, b); y += 44;
+#endif
   plot_printf(b, sizeof b, "%u kHz", (unsigned)(l_tune_steps[L.tune_step] / 1000));
   l_row(y, "STEP", b, C_TEXT); y += 14;
   plot_printf(b, sizeof b, "%.1f %c j%.1f", ARG_F(L.tune_r), L.tune_x < 0 ? '-' : '+', ARG_F(L.tune_x < 0 ? -L.tune_x : L.tune_x));
@@ -2140,6 +2210,9 @@ static void l_move(int dir) {
     }
     case LV_CHART: case LV_SMITH: case LV_HF: L.marker += dir * (sweep_points > 60 ? 2 : 1); L.live = true; break;
     case LV_TUNE: {
+#ifdef DT_LITE_LANDSCAPE
+      if (L.tune_chk) { L.tune_chk = 0; L.live = true; }
+#endif
       freq_t st = l_tune_steps[L.tune_step], f = L.tune_f;
       if (dir > 0 && f + st <= FREQUENCY_MAX) f += st;
       if (dir < 0 && f >= FREQUENCY_MIN + st) f -= st;
@@ -2199,6 +2272,9 @@ static void l_key(int k) {
       if (k == 3) { if (L.view == LV_CHECK && !l_cal_ok()) l_go(LV_CAL_SETUP, 0); else l_go(LV_BANDS, dt_band >= 0 ? dt_band : 0); }
       break;
     case LV_TUNE:                                   // MENU, STEP, -, +
+#ifdef DT_LITE_LANDSCAPE
+      if (L.tune_chk) { L.tune_chk = 0; L.live = true; }
+#endif
       if (k == 0) l_back();
       if (k == 1) { L.tune_step = (L.tune_step + 1) % L_TUNE_STEPS; L.live = true; }
       if (k == 2) l_move(-1);
@@ -2290,6 +2366,10 @@ static void l_touch(int x, int y) {
     }
     return;
   }
+#ifdef DT_LITE_LANDSCAPE
+  if (L.view == LV_TUNE && y >= 84 && y < 126 && x >= L_TUNE_CHK_X - 4) { l_tune_check(); return; }
+  if (L.view == LV_TUNE && L.tune_chk) { L.tune_chk = 0; L.live = true; }   // any other tap: not moving Custom
+#endif
   if (L.view == LV_TUNE && y >= 88 && y < 132) { l_kp_open(0); return; }
 #ifdef L_THRU
   if (L.view == LV_THRU && !L.th_sweep && y >= 80 && y < 96 && l_thru_slot(L.th_f) >= 0) { l_kp_open(L_KP_THRU); return; }

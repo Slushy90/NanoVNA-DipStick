@@ -1424,6 +1424,51 @@ int main(int argc, char **argv) {
   }
   { char m[128]; snprintf(m, sizeof m, "every character drawn is in its font (missing: \"%s\")", l_missing_ch);
     expect(m, l_missing == 0); }
+#ifdef DT_LITE_LANDSCAPE
+  printf("14b. Tune Mode CHECK, and a TARGET outside the Custom range\n");
+  {
+    for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
+    attached = PART_ANTENNA;
+    l_custom_store(168000000, 170000000);
+    // In a listed band: straight to it
+    L.tune_step = 1; L.tune_f = 14190000; dt_enter(); dt_tune_reset(); l_tune_apply(); l_go(LV_TUNE, 0); loop_once();
+    screen("tune_check_button");
+    tap(L_W - 40, 100); loop_once();
+    expect("Tune at 14.190 MHz, CHECK: Antenna Check on 20m, TARGET 14.190", L.view == LV_CHECK && dt_band != DT_BAND_CUSTOM && dt_target_freq == 14190000 && frequency0 <= 14190000 && frequency1 >= 14190000);
+    // Outside every band: the first tap warns, the second moves Custom there
+    long_push(); L.tune_f = 5505000; dt_enter(); dt_tune_reset(); l_tune_apply(); l_go(LV_TUNE, 0); loop_once();
+    tap(L_W - 40, 100); loop_once();
+    expect("Tune at 5.505 MHz, CHECK once: a warning, nothing moved yet", L.view == LV_TUNE && L.tune_chk && dt_custom_lo == 168000000);
+    screen("tune_check_armed"); live_check("Tune Mode, CHECK armed");
+    keyl("STEP"); loop_once();
+    expect("...a key cancels it", L.view == LV_TUNE && !L.tune_chk && dt_custom_lo == 168000000);
+    tap(L_W - 40, 100); loop_once(); tap(L_W - 40, 100); loop_once();
+    printf("  (Custom now %.3f-%.3f MHz)\n", dt_custom_lo / 1e6, dt_custom_hi / 1e6);
+    expect("CHECK twice: Custom centred on 5.505 MHz, TARGET there", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo == 5395000 && dt_custom_hi == 5615000 && dt_target_freq == 5505000);
+    screen("check_from_tune_custom");
+    { // with an HF ALL calibration saved, the moved Custom range (not calibrated itself) uses it
+      properties_t keep = slots[0]; bool used = slot_used[0];
+      slot_used[0] = true; slots[0]._cal_status |= CALSTAT_APPLY; slots[0]._cal_frequency0 = 1500000; slots[0]._cal_frequency1 = 31000000;
+      expect("...and an HF ALL calibration covers it (Custom needs no calibration of its own)", dt_cal_slot_for(dt_custom_lo, dt_custom_hi) == 0);
+      slots[0] = keep; slot_used[0] = used; }
+    // Already in the Custom range: no warning
+    long_push(); L.tune_f = 5550000; dt_enter(); dt_tune_reset(); l_tune_apply(); l_go(LV_TUNE, 0); loop_once();
+    tap(L_W - 40, 100); loop_once();
+    expect("Tune inside the Custom range, CHECK: straight there, Custom unchanged", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo == 5395000 && dt_target_freq == 5550000);
+    // TARGET typed outside the Custom band: offered, confirmed with a second press
+    tap(120, 120); 
+    if (L.view != LV_KEYPAD) { L.kp_target = 1; l_kp_open(1); }
+    l_kp_press('7'); l_kp_press('.'); l_kp_press('1'); keyl("MHz");
+    expect("TARGET 7.1 MHz outside Custom: offers to move it", L.view == LV_KEYPAD && L.kp_err && L.kp_armed && dt_custom_lo == 5395000);
+    screen("keypad_move_custom");
+    l_kp_press('5'); l_kp_press('<');
+    expect("...typing again cancels the offer", !L.kp_armed);
+    keyl("MHz"); keyl("MHz");
+    expect("MHz twice: Custom on 7.1 MHz, TARGET there", L.view == LV_CHECK && dt_band == DT_BAND_CUSTOM && dt_custom_lo <= 7100000 && dt_custom_hi >= 7100000 && dt_target_freq == 7100000);
+    l_custom_store(50000000, 54000000);           // as the later tests expect
+    for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
+  }
+#endif
 #ifdef L_THRU
   printf("15. S21: the THRU calibration step and Thru Check (landscape build)\n");
   {
