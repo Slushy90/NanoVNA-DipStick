@@ -6,6 +6,9 @@ Tested on a 2.8" NanoVNA-H only: it is **not** for the 4" NanoVNA-H4. Calibratio
 over from official Lite. Please report problems with this fork here, not on
 HamRadioDude's repo.
 
+**Download:** the latest firmware (.bin) is on the
+[Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest).
+
 ## What it does, in plain words
 
 **Antennas**
@@ -53,10 +56,12 @@ HamRadioDude's repo.
 
 ## Flashing and building
 
-- Download a test build from the chat or build one, then flash it with STM32CubeProgrammer
-  (DFU) with **Full chip erase unticked**, so your calibrations are kept.
-- Build: `make TARGET=F072 SMITH=1 LANDSCAPE=1` (Smith chart), or without `SMITH=1` for
-  the SD card version. Without `LANDSCAPE=1` you get the official portrait Lite, unchanged.
+- Download the .bin from the [Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest),
+  then flash it with STM32CubeProgrammer (DFU) with **Full chip erase unticked**, so your
+  calibrations are kept.
+- Build: `make TARGET=F072 SMITH=1 LANDSCAPE=1`. The landscape build needs `SMITH=1`: the SD
+  card version (without it) no longer fits with the through measurements added. Without
+  `LANDSCAPE=1` you get the official portrait Lite, unchanged.
 - The through measurements are in the landscape build only.
 
 ## Screens
