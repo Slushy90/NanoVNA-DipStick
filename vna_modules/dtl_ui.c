@@ -1775,6 +1775,11 @@ static void l_about_screen(void) {
   l_text(8, 28, 0, 3, C_ACCENT, C_BG, "DipStick");
   l_text(8, 62, 0, 2, C_ACCENT, C_BG, "Lite");
   l_text(L_W - 8, 68, 2, 1, C_TEXT, C_BG, DT_LITE_VERSION);
+#ifdef DT_LITE_LANDSCAPE
+  // This fork's version, under Lite's: the build's VERSION (make ... VERSION=v1.2 for a release;
+  // otherwise git describe, so a test build shows its commit)
+  l_text(L_W - 8, 82, 2, 1, C_ACCENT, C_BG, "Landscape " VERSION);
+#endif
   l_text(8, 86, 0, 1, C_ACCENT, C_BG, "Community built");     // for everyone who tests, reports and sends code
   l_text(8, 99, 0, 1, C_TEXT, C_BG, "by Dude Tested and Friends");
   l_lines(8, 118, 1, C_MUTED, 12, "Free and open source (GPL).\nBuilt on NanoVNA-D by DiSlord,\nfrom the original NanoVNA by edy555.");

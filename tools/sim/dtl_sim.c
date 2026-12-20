@@ -406,6 +406,9 @@ static void lcd_line(int x0, int y0, int x1, int y1) {
 }
 #define plot_printf snprintf
 #define DT_LITE_VERSION "Lite 0.9"
+#ifndef VERSION
+#define VERSION "v1.2-13-gae25e15"            // the longest a test build's name gets
+#endif
 void dt_enter(void);
 void dt_at_freq(freq_t f, float *s, float *r, float *x);
 #define main dt_unused_main
