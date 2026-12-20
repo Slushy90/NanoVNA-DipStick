@@ -670,7 +670,7 @@ static void l_kp_enter(uint32_t unit) {
   if (!L.kp[0]) { l_go(back, back == LV_BANDS ? DT_BAND_CUSTOM : 0); return; }   // nothing typed: back unchanged
   freq_t f = l_kp_value(unit);
   if (L.kp_target >= 2) {                        // the custom range: its start, then its end
-    if (f < 10000 || f > FREQUENCY_MAX) { L.kp_err = f < 10000 ? "Too low: 10 kHz or more" : "Too high for this unit"; L.live = true; return; }
+    if (f < 10000 || f > FREQUENCY_MAX) { L.kp_err = f < 10000 ? "Too low:" L_NL "10 kHz or more" : "Too high for" L_NL "this unit"; L.live = true; return; }
     if (L.kp_target == 2) { freq_t lo = f; l_kp_open(3); L.kp_lo = lo; return; }
     if (f < L.kp_lo + 10000) { L.kp_err = "The end must be" L_NL "above the start"; L.live = true; return; }
     const properties_t *p = get_properties(L_CUSTOM_SLOT);
