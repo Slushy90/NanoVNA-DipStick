@@ -8,6 +8,7 @@ HamRadioDude's repo.
 
 **Download:** the latest firmware (.bin) is on the
 [Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest).
+**New to flashing?** Follow the step-by-step [installation guide](INSTALL.md), with pictures.
 
 ## What it does, in plain words
 

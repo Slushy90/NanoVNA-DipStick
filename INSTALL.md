@@ -1,0 +1,156 @@
+# Installing DipStick Lite Landscape on a NanoVNA-H
+
+A step-by-step guide for the **2.8" NanoVNA-H**. No experience needed: if you can
+download a file and click buttons, you can do this. It takes about **10 minutes**,
+and **your calibrations are kept**.
+
+> **Not for the 4" NanoVNA-H4.** This firmware is for the 2.8" NanoVNA-H only.
+
+## What you need
+
+- A **Windows PC or laptop**. STM32CubeProgrammer also runs on Mac and Linux, and the
+  steps are the same once it's installed.
+- A **USB-C cable that carries data**. Many cheap cables only charge: if the PC never
+  sees the NanoVNA, try a different cable first.
+- Your NanoVNA-H, charged.
+
+## The two golden rules
+
+1. **Never use "Full chip erase".** It wipes your calibrations and settings.
+2. **Make the backup in Part 4.** If anything goes wrong, it puts everything back as it was.
+
+---
+
+## Part 1: Download the firmware
+
+1. Go to the **[Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest)**.
+2. Under **Assets**, click the **.bin** file
+   (`NanoVNA-H_DipStick-Lite-Landscape-v1.1.bin` or newer) to download it.
+   You don't need the "Source code" files.
+3. Make a folder for your NanoVNA files, for example `Documents\VNA firmware`, and
+   move the .bin into it. You'll save your backup there too.
+
+![Download the .bin from Assets](doc/install/00-github-asset.png)
+
+## Part 2: Install STM32CubeProgrammer (one time only)
+
+STM32CubeProgrammer is ST's free tool for programming the chip inside the NanoVNA.
+
+1. Go to **[st.com/en/development-tools/stm32cubeprog.html](https://www.st.com/en/development-tools/stm32cubeprog.html)**
+   and scroll down to **Get Software**.
+2. Pick your system (**Windows 64** for most PCs) and click **Download**.
+3. Choose **Download as guest**. Enter your email if it asks, then click
+   **Download now** in the email ST sends you.
+4. **Unzip** the download, run the **installer** inside, and click through it with the
+   default options. It also installs the USB driver the NanoVNA needs.
+
+![Pick your system, then Download](doc/install/01-st-download.png)
+
+## Part 3: Connect the NanoVNA in update mode
+
+1. Open **STM32CubeProgrammer**. At the top right, change **UART** to **USB**.
+
+![Change UART to USB](doc/install/02-uart-to-usb.png)
+
+2. Plug the NanoVNA into the PC with the USB-C data cable.
+3. **Hold the jog switch in** (push it like a button) **while switching the NanoVNA on**,
+   then let go. The screen stays **plain white**: that's update mode (also called DFU).
+   If you see the normal DipStick screen, switch off and try again, holding the jog
+   switch in a little longer.
+
+![A white screen means update mode](doc/install/03-dfu-white.png)
+
+4. Click the **refresh** button (circular arrows) beside **Port**. "No DFU..." changes
+   to **USB1**.
+5. Click **Connect**.
+
+![Refresh, then Connect](doc/install/04-refresh-connect.png)
+
+The top right now says **Connected**, and Target information shows **STM32F07x** and
+**128 KB**.
+
+## Part 4: Back up what's on it now
+
+This saves everything on the NanoVNA: the firmware, **your calibrations and your settings**.
+
+1. You're on the **Memory & File editing** page (the pencil icon at the top left).
+2. Check **Address** is `0x08000000`.
+3. Change **Size** to **`0x20000`**. This is important: the default, 0x400, only
+   saves 1 KB, which is useless as a backup.
+4. Click **Read**. The log at the bottom should say **Size: 131072 Bytes**.
+5. Click the small arrow beside **Read**, choose **Save As**, and save it in your
+   VNA folder with a name like `NanoVNA-H backup 2026-12-20.bin`.
+
+![Backup: Address, Size 0x20000, then Read](doc/install/05-backup-read.png)
+
+## Part 5: Install the new firmware
+
+1. Click the **Erasing & Programming** icon on the left (the second one down).
+2. Click **Browse** and choose the **.bin from Part 1** (not your backup).
+3. Check **Start address** is `0x08000000`.
+4. Make sure **Full chip erase is NOT ticked**, and don't click the **Full chip erase**
+   button on the right either.
+5. Click **Start Programming**.
+
+![Browse, check the address, Start Programming. Never Full chip erase.](doc/install/06-program.png)
+
+It takes a few seconds. The log shows "Erasing internal memory sectors [0 46]": only
+the part of the memory where the firmware lives is erased, so your calibrations stay
+put. Wait for **100%** and a message that the download is complete.
+
+![Programming: only the firmware area is erased](doc/install/07-programming.png)
+
+## Part 6: Restart and check
+
+1. Switch the NanoVNA **off**.
+2. **Unplug** the USB cable.
+3. Switch it back **on**. DipStick Lite starts in landscape.
+4. To check the version: **MENU → Settings → About**. It says
+   **"Landscape by Slushy90"**, with the address of the releases page.
+
+That's it. Your old calibrations still work: the Calibrate list shows which ranges
+are **SAVED**.
+
+**Tip: screenshots of your NanoVNA.** The
+**[NanoVNA screen capture](https://slushy90.github.io/NanoVNA-DipStick/)** page takes
+a picture of the NanoVNA's screen over USB. It works in Chrome on a PC, or on an
+Android phone with a USB OTG adapter, and needs nothing installed. Switch the NanoVNA
+on normally (not in update mode), open the page, then press CONNECT and CAPTURE.
+
+---
+
+## If something goes wrong
+
+**The Port stays on "No DFU..." after refresh**
+
+- Check the screen is **white**. If not, repeat Part 3 step 3.
+- Try a **different USB cable** (charge-only cables are the most common cause) and
+  a different USB port on the PC.
+- If the cable and port are fine, reinstall STM32CubeProgrammer: it installs the DFU
+  driver.
+
+**An error while programming**
+
+- Click **Disconnect**, switch the NanoVNA off and on in update mode again (white
+  screen), then **Connect** and **Start Programming** again. You can't damage it by
+  retrying: the chip's update mode is built in and can't be overwritten.
+
+**The screen stays white or blank after restarting**
+
+- Switch it off and on once more. If it's still blank, flash the .bin again from
+  Part 3.
+
+**Calibrations are missing**
+
+- Flash your **backup** from Part 4 the same way as in Part 5, choosing the backup
+  .bin instead. Everything goes back exactly as it was.
+
+**Going back to official DipStick Lite**
+
+- Download Dude Tested's Lite .bin from
+  [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick/releases),
+  then repeat Parts 3 and 5 with it. Your calibrations carry over.
+
+**Still stuck?** Open an issue on
+[this fork](https://github.com/Slushy90/NanoVNA-DipStick/issues), not on Dude Tested's,
+with a photo of the screen and the log from STM32CubeProgrammer.

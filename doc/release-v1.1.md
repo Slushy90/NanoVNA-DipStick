@@ -10,6 +10,8 @@
 
 ## Installing it (Windows)
 
+**Step-by-step guide with pictures:** [INSTALL.md](https://github.com/Slushy90/NanoVNA-DipStick/blob/landscape/INSTALL.md). The short version:
+
 **You need:** a PC, a USB-C cable that carries **data** (not a charge-only cable), and about 10 minutes. Your calibrations are kept.
 
 **Get the programmer**
