@@ -1495,6 +1495,19 @@ int main(int argc, char **argv) {
     expect("...14 to 14.4 MHz typed: back on the SWR chart, Custom 14-14.4", L.view == LV_CHART && dt_band == DT_BAND_CUSTOM && dt_custom_lo == 14000000 && dt_custom_hi == 14400000);
     l_go(LV_CHECK, 0); loop_once(); tap(60, 8); loop_once(); keyl("MHz"); loop_once();
     expect("a unit key with nothing typed also keeps it", L.view == LV_CHECK && dt_custom_lo == 14000000);
+    // Uncalibrated (Custom 0.99-1.05 MHz, below HF ALL): grey readings, NO CAL, grey trace
+    { bool used[SAVEAREA_MAX]; memcpy(used, slot_used, sizeof used);
+      for (int vs; (vs = dt_find_cal_slot(990000, 1050000)) >= 0; ) slot_used[vs] = false;
+      l_custom_store(990000, 1050000); l_open_band(DT_BAND_CUSTOM); attached = PART_LOAD;
+      l_go(LV_CHECK, 0); loop_once(); loop_once();
+      expect("Custom 0.99-1.05 MHz with nothing covering it: not calibrated", !l_cal_ok());
+      expect("...an uncalibrated SWR is grey, never green", l_swr_color(1.02f) == C_MUTED);
+      screen("uncal_check"); live_check("Antenna Check, not calibrated");
+      l_go(LV_CHART, 0); loop_once(); loop_once(); screen("uncal_chart");
+      expect("...the SWR chart's title says NO CAL", strstr(l_band_title(), "NO CAL") != NULL);
+      l_go(LV_SMITH, 0); loop_once(); loop_once(); screen("uncal_smith");
+      L.tune_f = 1020000; dt_enter(); dt_tune_reset(); l_tune_apply(); l_go(LV_TUNE, 0); loop_once(); loop_once(); screen("uncal_tune");
+      memcpy(slot_used, used, sizeof used); attached = PART_ANTENNA; }
     l_custom_store(50000000, 54000000);           // as the later tests expect
     for (int g = 0; g < 4 && L.view != LV_MENU; g++) long_push();
   }

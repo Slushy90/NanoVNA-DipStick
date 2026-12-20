@@ -1079,7 +1079,23 @@ static const char *l_band_value(int i) {
 static const char *l_cal_label(int i) { return i < L_CAL_PRESETS ? l_cal_ranges[i].name : "Custom"; }
 
 // SWR value colour: green to 1.5, yellow to 2, red above
+#ifdef DT_LITE_LANDSCAPE
+// Uncalibrated, an SWR is only a rough guide: grey, never a reassuring green (every SWR number,
+// the Tune meter and the charts' values take their colour from here)
+static pixel_t l_swr_color(float swr) { return !l_cal_ok() ? C_MUTED : swr <= 1.5f ? C_GOOD : swr <= 2.0f ? C_ACCENT : C_BAD; }
+// A chart's title: the band, and NO CAL when no calibration covers it
+static const char *l_band_title(void) {
+  static char t[24];
+  const char *n = dt_band >= 0 ? dt_bands[dt_band].name : "";
+  if (l_cal_ok()) return dt_band >= 0 ? n : NULL;
+  plot_printf(t, sizeof t, "%s%sNO CAL", n, *n ? "  " : "");
+  return t;
+}
+#define L_TRACE_COL (l_cal_ok() ? C_ACCENT : C_MUTED)
+#else
 static pixel_t l_swr_color(float swr) { return swr <= 1.5f ? C_GOOD : swr <= 2.0f ? C_ACCENT : C_BAD; }
+#define L_TRACE_COL C_ACCENT
+#endif
 // A label on the left and a value on the right, small font
 static void l_row(int y, const char *label, const char *value, pixel_t vc) {
   int lw = l_text(8, y, 0, 1, C_MUTED, C_BG, label);
@@ -1150,7 +1166,7 @@ static void l_curve(int gx, int gy, int gw, int gh, float top, const int16_t *gr
 #endif
     int y = gy + gh - 2 - (int)((v - L_CV_BOT) / (top - L_CV_BOT) * (gh - 3));
     int y0 = py < 0 ? y : (py < y ? py : y), y1 = py < 0 ? y : (py > y ? py : y);
-    l_fill(x, y0, 2, y1 - y0 + 2, C_ACCENT);
+    l_fill(x, y0, 2, y1 - y0 + 2, L_TRACE_COL);
     py = y;
     x = nx; xr = nxr;
   }
@@ -1183,6 +1199,10 @@ static void l_check_screen(void) {
     if (t_swr < 10.0f) plot_printf(b, sizeof b, "%.2f", ARG_F(t_swr)); else strcpy(b, "HIGH");
     pixel_t c = l_swr_color(t_swr);
     l_textf(8, 26, 0, 5, c, C_BG, 166, b);
+#ifdef DT_LITE_LANDSCAPE
+    if (!l_cal_ok()) l_textf(L_W - 8, 28, 2, 2, C_WARN, C_BG, 80, "NO CAL");   // not GOOD from an uncalibrated reading
+    else
+#endif
     l_textf(L_W - 8, 28, 2, 2, c, C_BG, 64, t_swr <= 1.5f ? "GOOD" : t_swr <= 2.0f ? "OK" : "HIGH");
     if (l_cal_ok() && !(L.res.flags & 0x20)) l_draw_stars(L_W - 74, 58, l_stars(t_swr));
     else l_fill(L_W - 74, 58, 70, 10, C_BG);
@@ -1349,7 +1369,11 @@ static void l_tune_screen(void) {
 #define L_CHART_W (L_W - L_CHART_X - 8)
 static void l_chart_screen(void) {
   char b[40];
+#ifdef DT_LITE_LANDSCAPE
+  l_title("SWR CHART", l_band_title());
+#else
   l_title("SWR CHART", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
+#endif
 #ifdef DT_LITE_LANDSCAPE
   int gx = L_CHART_X, gy = 60, gw = L_CHART_W, gh = L_KEYS_Y - 6 - gy, n = sweep_points;   // below the scale tag, down to just above the keys
 #else
@@ -1455,7 +1479,11 @@ static void l_smith_screen(void) {
   char b[40];
   int n = sweep_points;
   bool redraw = !l_live;
+#ifdef DT_LITE_LANDSCAPE
+  l_title("SMITH CHART", l_band_title());
+#else
   l_title("SMITH CHART", dt_band >= 0 ? dt_bands[dt_band].name : NULL);
+#endif
   if (L.marker < 0) L.marker = 0;
   if (L.marker >= n) L.marker = n - 1;
   if (!L.have || n < 2) n = 0;
