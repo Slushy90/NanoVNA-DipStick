@@ -106,9 +106,9 @@ Pictures from the Lite simulator (`tools/sim`, built with `-DDT_LITE_LANDSCAPE`)
 | **Settings** | **Not calibrated** | **Not calibrated: chart** |
 | ![Settings](doc/dt-lite-landscape/settings.png) | ![Not calibrated](doc/dt-lite-landscape/no-cal-check.png) | ![Not calibrated: chart](doc/dt-lite-landscape/no-cal-chart.png) |
 
-**Capture page** (on a phone)
+**Capture page** (on a phone, and in a PC browser)
 
-<img src="doc/dt-lite-landscape/capture-page.png" width="260" alt="Capture page">
+<img src="doc/dt-lite-landscape/capture-page.png" width="260" alt="Capture page on a phone"> <img src="doc/dt-lite-landscape/capture-page-pc.png" width="520" alt="Capture page in a PC browser">
 
 The original README (Dude Tested's, for the H4 and the H) follows.
 
