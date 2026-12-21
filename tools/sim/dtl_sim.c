@@ -740,7 +740,11 @@ int main(int argc, char **argv) {
     expect("HF Overview sweeps 1.5-31 MHz", L.view == LV_HF && L.hf_ok && frequency0 == 1500000 && frequency1 == 31000000 && L.have);
     // As on the device: opened with no sweep yet, then only sweep redraws. The band
     // names in the table must still be there (they were drawn on a full redraw only)
+#ifdef DT_LITE_LANDSCAPE
+    { int ink = 0; for (int y = L_KEYS_Y - 30; y < L_KEYS_Y; y++) for (int x = 4; x < 60; x++) if (fb[y][x][0] > 100) ink++;   // the table above the keys
+#else
     { int ink = 0; for (int y = 198; y < 276; y++) for (int x = 8; x < 48; x++) if (fb[y][x][0] > 100) ink++;
+#endif
       expect("band names in the table after the first sweeps", ink > 200); }
     printf("   best SWR:");
     for (int k = 0; k < L_HF_BANDS; k++) printf(" %s %.2f", dt_bands[k].name, l_hf_best(k));
@@ -1609,10 +1613,43 @@ int main(int argc, char **argv) {
     keyl("RANGE"); loop_once(); screen("choke_after_range"); live_check("CHOKE after RANGE: the Measuring message is gone");
     jog(1); expect("jog moves the marker in CHOKE", L.marker > 0);
     keyl("FLEX"); expect("CHOKE's FLEX key: FLEX at the marker", !L.th_sweep && L.th_f == getFrequency(L.marker) && frequency0 == L.th_f);
+    // Jog held along the sweep, both ways, single steps too (report: freeze moving the marker)
+    { int ok = 1;
+      for (int v = 2; v >= 1; v--) {
+        L.th_sweep = v; L.dirty = true; loop_once(); loop_once();
+        for (int r = 0; r < 3; r++) {
+          jog_hold(1, 6000); loop_once(); ok &= L.marker >= 0 && L.marker < sweep_points;
+          jog_hold(-1, 6000); loop_once(); ok &= L.marker >= 0 && L.marker < sweep_points;
+          for (int i = 0; i < 80; i++) { jog(1); loop_once(); } ok &= L.marker == sweep_points - 1;
+          for (int i = 0; i < 80; i++) { jog(-1); loop_once(); } ok &= L.marker == 0;
+        }
+      }
+      expect("stress: jog along CHOKE and SWEEP, held and clicked, marker stays in the sweep", ok); }
+    keyl("CHOKE"); loop_once();
     choke_on = 0;
     keyl("MENU"); expect("MENU: back to the menu, on Thru Check, full sweeps again", L.view == LV_MENU && L.sel == LM_THRU && sweep_points == SWEEP_POINTS_MAX);
     sim_skip_thru = 1; slots[0] = ks; slot_used[0] = keep;
   }
+  printf("16. Stress: the jog held along every sweep (landscape build)\n");
+  { int views[] = { LV_CHART, LV_SMITH, LV_HF };
+    const char *nm[] = { "SWR chart", "Smith chart", "HF Overview" };
+    for (int pass = 0; pass < 2; pass++) {
+      if (pass == 0) l_open_band(5); else { l_custom_store(990000, 1050000); l_open_band(DT_BAND_CUSTOM); }
+      for (int k = 0; k < 3; k++) {
+        int ok = 1;
+        l_go(views[k], 0); loop_once(); loop_once();
+        for (int r = 0; r < 3; r++) {
+          jog_hold(1, 8000); loop_once(); ok &= L.marker >= 0 && L.marker < sweep_points;
+          jog_hold(-1, 8000); loop_once(); ok &= L.marker >= 0 && L.marker < sweep_points;
+          for (int i = 0; i < 70; i++) { jog(1); loop_once(); }
+          for (int i = 0; i < 70; i++) { jog(-1); loop_once(); }
+          ok &= L.marker == 0;
+        }
+        char m[96]; snprintf(m, sizeof m, "stress: %s, %s, jog held and clicked both ways", nm[k], pass ? "Custom NO CAL" : "20m");
+        expect(m, ok && L.view == views[k]);
+      }
+    }
+    l_custom_store(50000000, 54000000); }
 #endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
