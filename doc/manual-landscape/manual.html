@@ -153,7 +153,7 @@ a { color: #0b4fae; text-decoration: none; }
 </ol>
 <p class="warn"><b>IMPORTANT —</b> Never tick <b>Full chip erase</b>: it wipes your calibrations. Never change the option bytes. Never flash the H4 file onto an H, or this file onto an H4.</p>
 <p>Calibrations made in official DipStick Lite carry over: you don't have to calibrate again after switching between official Lite and this version. To go back, flash your backup or an official Lite file the same way. Settings → About shows the version you're running, such as <b>Landscape v1.4</b>.</p>
-<p class="tip"><b>TIP —</b> If STM32CubeProgrammer reports an NVM size of 64 KB, it won't write the file. Use dfu-util instead, as described in the official DipStick Lite instructions.</p>
+<p class="tip"><b>TIP —</b> Many H units report 64 KB to STM32CubeProgrammer even though they have the full 128 KB, and it then refuses the file. Use the free tool dfu-util instead: the install guide's section <i>If STM32CubeProgrammer shows 64 KB</i> takes you through it, and your calibrations are kept.</p>
 
 <!-- ===================================================== 4 -->
 <h2 id="basic" class="new">4 Basic operation</h2>

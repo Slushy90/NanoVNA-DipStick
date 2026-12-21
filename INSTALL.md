@@ -70,6 +70,11 @@ STM32CubeProgrammer is ST's free tool for programming the chip inside the NanoVN
 The top right now says **Connected**, and Target information shows **STM32F07x** and
 **128 KB**.
 
+> **Does it say 64 KB instead?** Stop here and follow
+> [If STM32CubeProgrammer shows 64 KB](#if-stm32cubeprogrammer-shows-64-kb) below.
+> Many NanoVNA-H units report 64 KB even though they have the full 128 KB, and
+> STM32CubeProgrammer won't write a file bigger than the size it reads.
+
 ## Part 4: Back up what's on it now
 
 This saves everything on the NanoVNA: the firmware, **your calibrations and your settings**.
@@ -127,6 +132,53 @@ choke, a filter) in **[Show and tell](https://github.com/Slushy90/NanoVNA-DipSti
 
 ## If something goes wrong
 
+### If STM32CubeProgrammer shows 64 KB
+
+Your NanoVNA almost certainly has the full 128 KB: its original firmware is bigger
+than 64 KB, so the memory is there. Only the size the chip reports is wrong.
+STM32CubeProgrammer believes it and refuses the file; a free tool called
+**dfu-util** doesn't check, and installs it normally, keeping your calibrations.
+
+**On Windows**
+
+1. Close STM32CubeProgrammer.
+2. Download the [dfu-util binaries](https://dfu-util.sourceforge.net/releases/dfu-util-0.11-binaries.tar.xz),
+   unpack them with [7-Zip](https://www.7-zip.org/) (the file ends in `.tar.xz`, so you
+   unpack it twice) and open the **win64** folder inside.
+3. Copy the DipStick **.bin** from Part 1 into that **win64** folder.
+4. Put the NanoVNA in update mode (Part 3 step 3: white screen).
+5. dfu-util needs a different USB driver. Download and run [Zadig](https://zadig.akeo.ie/),
+   click **Options → List All Devices**, pick **STM32 BOOTLOADER**, check the box on
+   the right says **WinUSB**, and click **Replace Driver** (or **Install Driver**).
+   This only affects the NanoVNA in update mode.
+6. In the **win64** folder, click the address bar, type `cmd` and press Enter.
+   A command window opens in that folder.
+7. Check dfu-util can see the NanoVNA:
+   ```
+   dfu-util -l
+   ```
+   It should list a device with `[0483:df11]`.
+8. Back up what's on it now (firmware, calibrations and settings):
+   ```
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000:131072 -U NanoVNA-H-backup.bin
+   ```
+9. Install the new firmware (type the .bin's name exactly as it is in the folder):
+   ```
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D NanoVNA-H_DipStick-Lite-Landscape-v1.4.bin
+   ```
+   When it says **Download done**, it's finished. Carry on from Part 6.
+
+After Zadig, STM32CubeProgrammer won't see the NanoVNA in update mode any more.
+That's fine, because you use dfu-util from now on. To undo it, reinstall
+STM32CubeProgrammer, which puts its own driver back.
+
+**On a Mac or Linux**
+
+Install dfu-util (`brew install dfu-util` on a Mac, `sudo apt install dfu-util` on
+Debian, Ubuntu or Raspberry Pi OS), put the NanoVNA in update mode, and run the same
+three commands from step 7 in the folder with the .bin. On Linux, put `sudo` in
+front if it says it can't open the device.
+
 ### The Port stays on "No DFU..." after refresh
 
 - Check the screen is **white**. If not, repeat Part 3 step 3.
@@ -155,7 +207,8 @@ choke, a filter) in **[Show and tell](https://github.com/Slushy90/NanoVNA-DipSti
 
 - Download Dude Tested's Lite .bin from
   [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick/releases),
-  then repeat Parts 3 and 5 with it. Your calibrations carry over.
+  then repeat Parts 3 and 5 with it (or step 9 of the 64 KB section, with its file
+  name). Your calibrations carry over.
 
 **Still stuck?** Ask in [Discussions Q&A](https://github.com/Slushy90/NanoVNA-DipStick/discussions), or open an issue on
 [this fork](https://github.com/Slushy90/NanoVNA-DipStick/issues), not on Dude Tested's,
