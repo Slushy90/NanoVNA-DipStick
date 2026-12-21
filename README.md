@@ -12,6 +12,8 @@ HamRadioDude's repo.
 **Questions, or something to show off?** Use [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions): Q&A for help, and
 [Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell) for your captures and antennas.
 
+**User manual:** [DipStick Lite Landscape User Manual (PDF)](doc/DipStick-Lite-Landscape-User-Manual.pdf): every screen, key and message, with pictures.
+
 ## What it does, in plain words
 
 **Antennas**

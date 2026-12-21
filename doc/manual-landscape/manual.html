@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>DipStick Lite Landscape User Manual</title>
+<style>
+@page { size: A4; margin: 17mm 17mm 20mm; }
+body { font: 10.2pt/1.5 "DejaVu Sans", Arial, sans-serif; color: #1a1a1a; }
+h1, h2, h3 { font-family: "DejaVu Serif", Georgia, serif; font-weight: normal; color: #111; }
+h1.title { font-size: 26pt; margin: 0 0 2mm; }
+.sub { color: #555; margin: 0 0 1mm; }
+.chip { display: inline-block; background: #ffc400; color: #000; font-size: 8.5pt; padding: 0 6px; border-radius: 3px; }
+h2 { font-size: 17pt; margin: 9mm 0 3mm; break-after: avoid; }
+h2.new { break-before: page; margin-top: 0; }
+h3 { font-size: 12.5pt; margin: 6mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; } li { margin: 0.8mm 0; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.4pt; }
+th { text-align: left; background: #eeeeee; font-weight: normal; color: #444; }
+th, td { border: 1px solid #d0d0d0; padding: 1.6mm 2.4mm; vertical-align: top; }
+tr { break-inside: avoid; }
+td:first-child { white-space: nowrap; }
+.wrap td:first-child { white-space: normal; }
+figure { margin: 3mm 0 5mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figure.s img { width: 50%; } figure.m img { width: 78%; } figure.ann img { width: 94%; }
+figure.pair { display: flex; gap: 5mm; justify-content: center; }
+figure.pair div { width: 41%; } figure.pair img { width: 100%; }
+figcaption, .cap { font-size: 8.8pt; color: #555; font-style: italic; margin-top: 1.5mm; }
+.note { border-left: 3px solid #999; padding: 1mm 0 1mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.warn { border-left: 3px solid #d42a2a; padding: 1mm 0 1mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.tip { border-left: 3px solid #ffc400; padding: 1mm 0 1mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.note b:first-child, .warn b:first-child, .tip b:first-child { letter-spacing: 0.3px; }
+code { font: 9pt "DejaVu Sans Mono", monospace; background: #f2f2f2; padding: 0 3px; border-radius: 2px; }
+a { color: #0b4fae; text-decoration: none; }
+.k { font-weight: bold; }
+.toc { columns: 2; column-gap: 10mm; font-size: 9.6pt; }
+.toc a { color: #0b4fae; display: block; text-decoration: underline; }
+.toc .l2 { padding-left: 5mm; font-size: 9pt; }
+.qr { display: flex; gap: 8mm; margin: 4mm 0; }
+.qr div { flex: 1; border: 1px solid #ddd; text-align: center; padding: 3mm; font-size: 8.8pt; }
+.qr img { width: 33mm; display: block; margin: 2mm auto; }
+.cover { break-after: page; }
+.hr { border-top: 4px solid #ffc400; width: 40mm; margin: 4mm 0 6mm; }
+</style></head><body>
+
+<!-- ===================================================== COVER -->
+<section class="cover">
+<h1 class="title">DipStick Lite Landscape<br>User Manual</h1>
+<p class="sub">For DipStick Lite Landscape v1.4 on the 2.8" NanoVNA-H · <span class="chip">Dec 21, 2026</span></p>
+<p class="sub">Owner's manual · Firmware Landscape v1.4, based on DipStick Lite 0.18 test 4 · Manual revision 1 · Slushy90</p>
+<div class="hr"></div>
+<p>Read the <a href="#safety">Safety information</a> (chapter 2) before connecting the NanoVNA to an antenna. Keep this manual for later reference.</p>
+
+<h3>What this is</h3>
+<p>This is an unofficial fork of <b>DipStick Lite</b>, the free antenna-analyzer firmware by <b>Dude Tested</b> for the 2.8" NanoVNA-H. It turns the screen on its side so every screen uses the full 320 × 240 display, and adds measurements through PORT 2: Thru Check and Choke Check. Everything else works as it does in official Lite. Problems with this fork go to the fork's GitHub page, not to Dude Tested.</p>
+
+<h3>Free to share</h3>
+<p>The firmware and this manual are free. Builders and sellers are welcome to install it on the NanoVNAs they build or sell, and to include this manual. There is no fee, and no need to ask.</p>
+<ul>
+<li>The firmware is open source under the GNU GPL, version 3 or later. Pass it on under the same licence, and tell people where the source is.</li>
+<li>Please keep this manual complete, with its credits.</li>
+</ul>
+<p>If DipStick earns a place in your kit, please consider subscribing to Dude Tested on YouTube (<a href="https://youtube.com/@DudeTested">youtube.com/@DudeTested</a>). It's free and it's the best way to say thanks for the firmware this fork is built on.</p>
+
+<div class="qr">
+<div><b>This fork: firmware and updates</b><img src="img/qr-releases.png"><a href="https://github.com/Slushy90/NanoVNA-DipStick/releases">github.com/Slushy90/NanoVNA-DipStick/releases</a></div>
+<div><b>Original DipStick by Dude Tested</b><img src="img/qr-dude.png"><a href="https://github.com/HamRadioDude/NanoVNA-DipStick">github.com/HamRadioDude/NanoVNA-DipStick</a></div>
+</div>
+</section>
+
+<!-- ===================================================== CONTENTS -->
+<section style="break-after: page">
+<h2 style="margin-top:0">Contents</h2>
+<div class="toc">
+<a href="#intro">1 Introduction</a><a class="l2" href="#need">1.1 What you need</a>
+<a href="#safety">2 Safety information</a>
+<a href="#install">3 Installing the firmware</a>
+<a href="#basic">4 Basic operation</a><a class="l2" href="#hold">4.1 Holding it</a><a class="l2" href="#jog">4.2 The jog switch and touch</a><a class="l2" href="#keys">4.3 The keys</a><a class="l2" href="#bar">4.4 The title bar</a><a class="l2" href="#menu">4.5 Main menu</a><a class="l2" href="#pad">4.6 The number pad</a>
+<a href="#cal">5 Calibration</a><a class="l2" href="#ranges">5.1 Calibration ranges</a><a class="l2" href="#calsteps">5.2 Calibrating, step by step</a><a class="l2" href="#thru">5.3 The THRU step</a><a class="l2" href="#calwarn">5.4 When a part looks wrong</a><a class="l2" href="#nocal">5.5 Not calibrated</a>
+<a href="#check">6 Antenna Check</a><a class="l2" href="#readcheck">6.1 Reading the screen</a><a class="l2" href="#trim">6.2 Trimming an antenna</a><a class="l2" href="#modes">6.3 MODE and TARGET</a><a class="l2" href="#checkmsg">6.4 Messages</a>
+<a href="#bands">7 Bands and Custom range</a><a class="l2" href="#custom">7.1 Custom range</a>
+<a href="#tune">8 Tune Mode</a><a class="l2" href="#tunecheck">8.1 CHECK</a>
+<a href="#charts">9 SWR and Smith charts</a>
+<a href="#hf">10 HF Overview</a>
+<a href="#cable">11 Cable Check</a>
+<a href="#coax">12 Coax Test</a>
+<a href="#thrucheck">13 Thru Check</a><a class="l2" href="#flex">13.1 FLEX: finding a bad joint</a><a class="l2" href="#sweep">13.2 SWEEP: loss across a range</a>
+<a href="#choke">14 Choke Check</a>
+<a href="#settings">15 Settings</a>
+<a href="#capture">16 Screenshots</a>
+<a href="#trouble">17 Troubleshooting</a>
+<a href="#specs">18 Specifications</a>
+<a href="#quick">19 Quick reference</a>
+<a href="#credits">20 Licence and credits</a>
+<a href="#history">21 Revision history</a>
+</div>
+</section>
+
+<!-- ===================================================== 1 -->
+<h2 id="intro" style="margin-top:0">1 Introduction</h2>
+<p>DipStick Lite Landscape turns a 2.8" NanoVNA-H into a handheld antenna analyzer. Pick a band, read the SWR, and it tells you whether to make the antenna longer or shorter. It is DipStick Lite by Dude Tested, turned on its side, with a few extras:</p>
+<ul>
+<li><b>Landscape screens.</b> Bigger numbers, more rows and a wider graph, with the ports on the left or the right.</li>
+<li><b>Through measurements on PORT 2.</b> An optional THRU calibration step, then <b>Thru Check</b> (a live cable flex test and a loss sweep) and <b>Choke Check</b> (how well a common-mode choke blocks).</li>
+<li><b>Custom range.</b> Type any start and end frequency, and move it from Tune Mode with one key.</li>
+<li><b>No false comfort.</b> Readings turn grey and say NO CAL when no calibration covers what you're measuring.</li>
+</ul>
+<p>It does these jobs:</p>
+<table class="wrap">
+<tr><th>Screen</th><th>Use it for</th></tr>
+<tr><td>Antenna Check</td><td>SWR at your target, where the dip is, and how much to trim</td></tr>
+<tr><td>Tune Mode</td><td>A live SWR meter on one frequency while you adjust</td></tr>
+<tr><td>SWR Chart, Smith Chart</td><td>The whole band as a curve, or as impedance, with a marker</td></tr>
+<tr><td>HF Overview</td><td>All of HF in one sweep, with the best SWR in each band</td></tr>
+<tr><td>Cable Check</td><td>Coax length, and whether the far end is open or shorted</td></tr>
+<tr><td>Coax Test</td><td>A cable's impedance (Z0), and its velocity factor if you know its length</td></tr>
+<tr><td>Thru Check</td><td>Cable flex test and loss across a range, PORT 1 to PORT 2</td></tr>
+<tr><td>Choke Check</td><td>A common-mode choke's blocking impedance across HF</td></tr>
+<tr><td>Calibrate</td><td>OPEN, SHORT, LOAD and an optional THRU, one range at a time</td></tr>
+</table>
+<p><b>Why it's "Lite".</b> The H's chip has 96 KB of flash for firmware and 16 KB of RAM, about a third of the 4" H4's. This version fills about 95.6 KB of the 96. The rest of the 128 KB holds your settings and calibrations. That's why it comes as one file, with the Smith chart and without SD card support.</p>
+<p class="note"><b>NOTE —</b> This is a community release. As with any third-party firmware, you install it at your own risk, and you should always run your own calibration before trusting a reading.</p>
+
+<h3 id="need">1.1 What you need</h3>
+<table class="wrap">
+<tr><th>Item</th><th>Notes</th></tr>
+<tr><td>NanoVNA-H, 2.8"</td><td>The STM32F072 model with a 320 × 240 screen. <b>Not</b> for the 4" NanoVNA-H4.</td></tr>
+<tr><td>OPEN, SHORT, LOAD</td><td>The three SMA calibration parts that came in the box.</td></tr>
+<tr><td>Two SMA leads and a barrel</td><td>For the THRU step and Thru Check (the leads from the box, and an SMA female-female barrel). Not needed for antennas.</td></tr>
+<tr><td>USB-C data cable</td><td>For installing, updating and screenshots. Charge-only cables don't work.</td></tr>
+<tr><td>A PC</td><td>Windows, Mac or Linux, for installing.</td></tr>
+</table>
+
+<!-- ===================================================== 2 -->
+<h2 id="safety">2 Safety information</h2>
+<p class="warn"><b>WARNING — Transmitter power.</b> Never connect the NanoVNA to a transmitter, an amplifier or a live radio output. Even a few watts destroy the measuring input. Disconnect the antenna from your radio before connecting it to the NanoVNA.</p>
+<p class="warn"><b>WARNING — Lightning and static.</b> Don't measure during thunderstorms. Discharge long antennas and coax before connecting them (touch the centre conductor to the shield): wind and nearby storms build up static that can damage PORT 1.</p>
+<p class="warn"><b>WARNING — Mains and high voltage.</b> Thru Check and Choke Check are for passive parts: cables, filters, attenuators and chokes. Never connect either port to anything powered.</p>
+<p class="note"><b>CAUTION — Connectors.</b> Tighten SMA connectors finger-tight only. Over-tightening or bending a cable at the port damages the connector.</p>
+<p class="note"><b>CAUTION — Battery.</b> Charge only with a USB charger. Don't use the NanoVNA if the battery is swollen or the case is hot.</p>
+<p class="note"><b>NOTE —</b> The NanoVNA puts out a very weak signal (milliwatts). It doesn't interfere with other stations in normal use.</p>
+
+<!-- ===================================================== 3 -->
+<h2 id="install">3 Installing the firmware</h2>
+<p>Installing takes about five minutes: back up what's on the NanoVNA, put it in update mode, and flash one file. Flashing can't damage an H: its update (DFU) mode is built into the chip and can't be erased, so a flash that goes wrong is always recoverable.</p>
+<p>The <b>step-by-step install guide</b>, with a picture for every click, is on the releases page as a PDF, and online at <a href="https://github.com/Slushy90/NanoVNA-DipStick/blob/landscape/INSTALL.md">github.com/Slushy90/NanoVNA-DipStick/blob/landscape/INSTALL.md</a>. In short:</p>
+<ol>
+<li><b>Download</b> <code>NanoVNA-H_DipStick-Lite-Landscape-vX.Y.bin</code> from the releases page, and STM32CubeProgrammer (free from ST).</li>
+<li><b>Update mode:</b> connect the NanoVNA with a USB data cable, then hold the jog switch in while switching it on. The screen stays white. Once this firmware is installed, Settings → Firmware (press twice) does the same.</li>
+<li><b>Connect:</b> in STM32CubeProgrammer choose <b>USB</b>, press refresh, then <b>Connect</b>.</li>
+<li><b>Back up:</b> on the memory tab set size <code>0x20000</code> (128 KB), press <b>Read</b>, then save it as your backup.</li>
+<li><b>Flash:</b> Erasing &amp; Programming → Browse → the <code>.bin</code> file → <b>Start Programming</b>.</li>
+<li>Switch the NanoVNA off, unplug it, and switch it on.</li>
+</ol>
+<p class="warn"><b>IMPORTANT —</b> Never tick <b>Full chip erase</b>: it wipes your calibrations. Never change the option bytes. Never flash the H4 file onto an H, or this file onto an H4.</p>
+<p>Calibrations made in official DipStick Lite carry over: you don't have to calibrate again after switching between official Lite and this version. To go back, flash your backup or an official Lite file the same way. Settings → About shows the version you're running, such as <b>Landscape v1.4</b>.</p>
+<p class="tip"><b>TIP —</b> If STM32CubeProgrammer reports an NVM size of 64 KB, it won't write the file. Use dfu-util instead, as described in the official DipStick Lite instructions.</p>
+
+<!-- ===================================================== 4 -->
+<h2 id="basic" class="new">4 Basic operation</h2>
+<h3 id="hold">4.1 Holding it</h3>
+<p>Hold the NanoVNA sideways, with the ports on the left or the right, whichever suits you. The picture, touch and jog turn together: Settings → Screen picks <b>ports left</b> or <b>ports right</b>. PORT 1 (marked CH0) does all the measuring for antennas and coax; PORT 2 (CH1) is only used by Thru Check and Choke Check.</p>
+
+<h3 id="jog">4.2 The jog switch and touch</h3>
+<p>Every screen works with either the jog switch or touch.</p>
+<table class="wrap">
+<tr><th>Action</th><th>What it does</th></tr>
+<tr><td>Jog up or down</td><td>Moves through a list, or changes the frequency, target, marker or coax type on the screen you're on. Hold it to keep moving.</td></tr>
+<tr><td>Jog push</td><td>Opens or selects. On measuring screens it does that screen's main job: next MODE in Antenna Check, next STEP in Tune Mode, MEASURE in Cable Check and Calibrate, RESET in Thru Check.</td></tr>
+<tr><td>Jog long push</td><td>Goes back one screen.</td></tr>
+<tr><td>Tap a list row</td><td>Opens that item.</td></tr>
+<tr><td>Tap a value</td><td>Rows marked TAP TO TYPE open the number pad. Rows marked TAP OR PUSH step to the next choice.</td></tr>
+<tr><td>Tap a chart</td><td>Moves the marker there.</td></tr>
+</table>
+<p>If the jog runs the wrong way, Settings → Jog reverses it. If taps land in the wrong place, run Settings → Touch cal.</p>
+
+<h3 id="keys">4.3 The keys</h3>
+<p>Four keys run along the bottom of every screen. The yellow key is the main action, and <b>MENU</b> or <b>BACK</b> is always the last key, at the bottom right: MENU goes to the main menu, BACK goes one step back. On lists the keys read <b>DOWN</b>, <b>UP</b>, <b>OPEN</b>, <b>MENU</b>. On a long list, DOWN and UP move a whole page; the jog still moves one row. Arrows above the keys show when there is more above or below.</p>
+
+<h3 id="bar">4.4 The title bar</h3>
+<p>The yellow bar at the top shows the screen's name on the left. On the right it shows what you're measuring (a band such as <b>20m</b>, a range such as <b>HF ALL</b>, or <b>Custom</b>), then the battery percentage. When no calibration covers what you're measuring, it also shows <b>NO CAL</b> (see <a href="#nocal">5.5</a>).</p>
+<p>The battery reading is worked out from the battery voltage, so treat it as a rough guide: it reads high while charging. It turns white on red at 10% or less. Older NanoVNA-H boards that can't measure the battery show nothing there.</p>
+
+<h3 id="menu">4.5 Main menu</h3>
+<figure class="pair"><div><img src="img/menu.png"><figcaption>Main menu, first page.</figcaption></div><div><img src="img/menu_thru.png"><figcaption>Further down: Thru Check, Calibrate and Settings.</figcaption></div></figure>
+<table class="wrap">
+<tr><th>Item</th><th>Use it for</th><th>Chapter</th></tr>
+<tr><td>Antenna Check</td><td>SWR at your target, best SWR and a trim hint on one band. Shows the band you used last.</td><td><a href="#check">6</a></td></tr>
+<tr><td>Tune Mode</td><td>One frequency, live, for adjusting a tuner or a whip</td><td><a href="#tune">8</a></td></tr>
+<tr><td>SWR Chart</td><td>The SWR curve of the band, with a marker</td><td><a href="#charts">9</a></td></tr>
+<tr><td>Smith Chart</td><td>The band's impedance on a Smith chart</td><td><a href="#charts">9</a></td></tr>
+<tr><td>HF Overview</td><td>1.5 to 31 MHz in one sweep</td><td><a href="#hf">10</a></td></tr>
+<tr><td>Cable Check</td><td>Coax length and far end. Shows the coax type chosen.</td><td><a href="#cable">11</a></td></tr>
+<tr><td>Coax Test</td><td>A cable's Z0 and velocity factor</td><td><a href="#coax">12</a></td></tr>
+<tr><td>Thru Check</td><td>Flex test, loss sweep and Choke Check, PORT 1 to PORT 2</td><td><a href="#thrucheck">13</a></td></tr>
+<tr><td>Calibrate</td><td>OPEN, SHORT, LOAD and THRU for a range</td><td><a href="#cal">5</a></td></tr>
+<tr><td>Settings</td><td>Generator chip, screen, jog, power-on, ITU region, PC link, touch, firmware update, About</td><td><a href="#settings">15</a></td></tr>
+</table>
+
+<h3 id="pad">4.6 The number pad</h3>
+<p>Wherever you type a frequency (Tune Mode, Antenna Check's TARGET, a Custom range or Thru Check), the same pad opens. Type the number, then press <b>kHz</b> or <b>MHz</b>; pushing the jog means MHz. <b>&lt;</b> deletes the last digit. The key at the bottom right goes back without changing anything (it reads <b>KEEP</b> when you're changing a Custom range). On the TARGET pad, <b>RESET</b> puts the target back to the middle of the band or MODE.</p>
+<p>The message on the left explains anything that went wrong, such as a frequency outside the band or too high for the unit.</p>
+<figure class="pair"><div><img src="img/keypad_tune.png"><figcaption>Typing a frequency.</figcaption></div><div><img src="img/custom_keep_pad.png"><figcaption>Changing a Custom range: type a start, or KEEP the range there is.</figcaption></div></figure>
+
+<!-- ===================================================== 5 -->
+<h2 id="cal" class="new">5 Calibration</h2>
+<p>Calibrate each range you use before trusting a reading. One calibration covers every band in its range, takes about a minute, and is kept through power-off and firmware updates. Calibrate at the point where your antenna connects: at the end of the lead or adapter you'll measure through. Redo it when you change leads or adapters.</p>
+
+<h3 id="ranges">5.1 Calibration ranges</h3>
+<table class="wrap">
+<tr><th>Range</th><th>Covers</th><th>Bands</th></tr>
+<tr><td>HF ALL</td><td>1.5 to 31 MHz</td><td>160m to 10m, CB. Also used by HF Overview, Cable Check, Coax Test and Choke Check</td></tr>
+<tr><td>VHF/UHF</td><td>45 to 475 MHz</td><td>6m, 2m, 1.25m, 70cm, Airband, MURS, Marine, GMRS/FRS, LoRa 433</td></tr>
+<tr><td>LoRa/33cm</td><td>800 to 1000 MHz</td><td>33cm, LoRa 868, LoRa 915, ADS-B 978</td></tr>
+<tr><td>ADS-B/23cm</td><td>940 to 1300 MHz</td><td>23cm, ADS-B 1090</td></tr>
+<tr><td>Custom</td><td>The range you typed</td><td>Your Custom range (see <a href="#custom">7.1</a>)</td></tr>
+</table>
+<p>The Calibrate list shows each range's frequencies and its state: <b>SAVED</b>, <b>SAVED+S21</b> (saved with the THRU step), or <b>NO CAL</b>. When more than one calibration covers what you measure, the narrowest one is used, because it's the most accurate.</p>
+<figure class="s"><img src="img/cal_setup_s21.png"><figcaption>Figure 5-1 — The Calibrate list: HF ALL saved with THRU, VHF/UHF and Custom saved.</figcaption></figure>
+
+<h3 id="calsteps">5.2 Calibrating, step by step</h3>
+<figure class="ann"><img src="img/fig-cal.png"><figcaption>Figure 5-2 — A calibration step: which part to fit, where, and the parts still to do.</figcaption></figure>
+<ol>
+<li>Fit the lead or adapter you'll measure through to PORT 1.</li>
+<li>Main menu → <b>Calibrate</b>, pick the range, then <b>START</b>.</li>
+<li>Screw the <b>OPEN</b> onto the end, finger-tight, and press <b>MEASURE</b> (or push the jog).</li>
+<li>Swap in the <b>SHORT</b> and press MEASURE, then the <b>LOAD</b> (50 Ω) and press MEASURE.</li>
+<li>Step 4 is <b>THRU</b>: press <b>SKIP</b> if you only check antennas, or see <a href="#thru">5.3</a>.</li>
+<li>It saves and shows <b>Calibrated</b>. Press <b>CHECK</b> to go straight to Antenna Check, or <b>REDO</b> to start again.</li>
+</ol>
+<p class="tip"><b>TIP —</b> Label your OPEN and SHORT. Mixing them up makes every reading wrong, and Cable Check then reports every cable as shorted.</p>
+
+<h3 id="thru">5.3 The THRU step</h3>
+<p>The THRU step lets Thru Check and Choke Check measure through PORT 2. Join PORT 1 to PORT 2 with your two leads and the barrel between them, then press MEASURE. From then on, the leads' own loss reads as 0 dB, so what you see is the part you put between them. The Calibrate list shows <b>SAVED+S21</b> for that range, and the Calibrated screen says <i>With THRU: Thru Check can use it</i>.</p>
+<figure class="pair"><div><img src="img/cal_thru.png"><figcaption>Step 4: the leads joined with the barrel.</figcaption></div><div><img src="img/cal_done_thru.png"><figcaption>Saved, with THRU.</figcaption></div></figure>
+<p class="note"><b>NOTE —</b> Skipping THRU doesn't make the rest of the calibration worse. Antenna Check, Tune Mode, the charts, HF Overview, Cable Check and Coax Test only use PORT 1.</p>
+
+<h3 id="calwarn">5.4 When a part looks wrong</h3>
+<p>Each part is checked as you measure it. <i>That reads like a LOAD. Check the part.</i> on the SHORT step means the wrong plug is on: fit the right one and press MEASURE again. If you're sure the part is right, press <b>IGNORE</b>.</p>
+<figure class="s"><img src="img/cal_wrong_part.png"><figcaption>Figure 5-3 — A LOAD fitted on the SHORT step.</figcaption></figure>
+<table class="wrap">
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td>That reads like a SHORT / OPEN / LOAD</td><td>Fit the right part and press MEASURE, or IGNORE if it's right.</td></tr>
+<tr><td>OPEN and SHORT read alike, or OPEN and LOAD read alike: redo OPEN</td><td>The OPEN step was wrong. Push the jog to start again from OPEN. Screw each part fully home: a part only resting on the connector reads like an open.</td></tr>
+<tr><td>Flash didn't keep the calibration</td><td>Try again. If it fails twice, please open an issue on GitHub.</td></tr>
+</table>
+
+<h3 id="nocal">5.5 Not calibrated</h3>
+<p>When no saved calibration covers the band or range you're measuring, every screen says so, and the readings turn <b>grey</b> instead of green, yellow or red:</p>
+<ul>
+<li><b>Antenna Check:</b> NOT CALIBRATED, and <b>NO CAL</b> where GOOD/OK/HIGH would be. The third key reads <b>CAL</b> and opens Calibrate.</li>
+<li><b>Tune Mode, SWR Chart and Smith Chart:</b> <b>NO CAL</b> in the title bar.</li>
+</ul>
+<p>It still measures, so you can see roughly what's happening, but don't trust the numbers. Calibrate the range, or switch to one that's SAVED, and the colours come back.</p>
+<figure><img src="img/row-uncal.png" style="width:70%"><figcaption>Figure 5-4 — A Custom range at 0.99 to 1.05 MHz, below HF ALL: nothing covers it.</figcaption></figure>
+
+<!-- ===================================================== 6 -->
+<h2 id="check" class="new">6 Antenna Check</h2>
+<p>Antenna Check answers the two questions you have at the antenna: how good is it where I operate, and do I make it longer or shorter? Main menu → <b>Antenna Check</b> opens the band you used last; <b>BANDS</b> picks another. It sweeps the band and a little either side, about once a second.</p>
+
+<h3 id="readcheck">6.1 Reading the screen</h3>
+<figure class="ann"><img src="img/fig-check.png"><figcaption>Figure 6-1 — Antenna Check: every reading and key.</figcaption></figure>
+<table class="wrap">
+<tr><th>Area</th><th>What it shows</th></tr>
+<tr><td>Big number</td><td>The SWR at your target frequency, where you'll operate. Green up to 1.5, yellow up to 2.0, red above. HIGH means 10:1 or worse. Grey when not calibrated.</td></tr>
+<tr><td>GOOD / OK / HIGH</td><td>The same verdict in words.</td></tr>
+<tr><td>Squares</td><td>Five under 1.2, four under 1.5, three under 2.0, two under 2.5, one above. Shown only when calibrated and the antenna has a real dip.</td></tr>
+<tr><td>BEST SWR</td><td>The lowest SWR in the sweep, and where it is in MHz.</td></tr>
+<tr><td>Z AT TARGET</td><td>Impedance at the target: resistance + j reactance, in ohms. 50 + j0 is perfect.</td></tr>
+<tr><td>TARGET</td><td>The frequency you're aiming for: the middle of the band, or of the MODE. Tap it to type one.</td></tr>
+<tr><td>MODE</td><td>What you'll use the band for (see <a href="#modes">6.3</a>).</td></tr>
+<tr><td>Trim hint</td><td>SHORTEN, LENGTHEN or ON TARGET (see <a href="#trim">6.2</a>).</td></tr>
+<tr><td>Graph</td><td>SWR across the sweep, with the target as a white line. Its scale picks itself.</td></tr>
+</table>
+<p><b>Keys:</b> BAND− and BAND+ step to the next band down or up, BANDS opens the band list, MENU goes to the main menu. When the band isn't calibrated, BANDS reads <b>CAL</b> and opens Calibrate.</p>
+
+<h3 id="trim">6.2 Trimming an antenna</h3>
+<figure><img src="img/row-trim.png" style="width:90%"><figcaption>Figure 6-2 — Dip below the target (SHORTEN), above it (LENGTHEN), and on it (ON TARGET).</figcaption></figure>
+<ol>
+<li>Read the hint. <b>SHORTEN</b> means the dip is below your target: the antenna is too long. <b>LENGTHEN</b> means it's too short. The percentage is a rough guide to how much to change the length.</li>
+<li>Trim a little, then read again. Within 0.3% the hint says <b>ON TARGET</b>.</li>
+<li><i>The dip is outside the sweep</i> means it's below or above the band: trim the way it says and check again.</li>
+</ol>
+
+<h3 id="modes">6.3 MODE and TARGET</h3>
+<p>Tap the MODE row, or push the jog, to step through the modes the band uses: <b>BAND</b> (the whole band), CW, DIGITAL, SSB, AM or FM. TARGET moves to the middle of that part of the band plan for your ITU region (Settings → ITU region). It matters most on the wide bands (80m, 40m, 10m, 2m), where the two ends can need different lengths.</p>
+<p>Tap TARGET to type an exact frequency. It must be inside the band's sweep; on the Custom band, a target outside the range offers to move the range there (see <a href="#custom">7.1</a>). RESET on the pad puts the target back to the MODE's frequency.</p>
+
+<h3 id="checkmsg">6.4 Messages</h3>
+<table class="wrap">
+<tr><th>Message</th><th>Meaning</th></tr>
+<tr><td>NOT CALIBRATED</td><td>No calibration covers this band. Press CAL to calibrate (see <a href="#nocal">5.5</a>).</td></tr>
+<tr><td>No load</td><td>Everything reflects, as if nothing is connected. Check the coax and connector.</td></tr>
+<tr><td>NO DIP</td><td>The best SWR is 10 or more: no match anywhere in the sweep. Check the antenna and the band.</td></tr>
+<tr><td>Dummy load, lossy coax or broadband</td><td>The SWR is low and flat with no dip. Normal for a dummy load and some broadband antennas; on others it can mean very lossy feedline.</td></tr>
+</table>
+<figure class="pair"><div><img src="img/check_high_no_dip.png"><figcaption>NO DIP: nothing matches.</figcaption></div><div><img src="img/check_no_load.png"><figcaption>No load: nothing connected.</figcaption></div></figure>
+
+<!-- ===================================================== 7 -->
+<h2 id="bands">7 Bands and Custom range</h2>
+<p>BANDS (or BAND− and BAND+) picks the band for Antenna Check, Tune Mode and the charts. The list shows <b>NO CAL</b> beside bands no saved calibration covers.</p>
+<table class="wrap">
+<tr><th>Group</th><th>Bands</th></tr>
+<tr><td>Amateur HF</td><td>160m, 80m, 60m, 40m, 30m, 20m, 17m, 15m, 12m, 10m</td></tr>
+<tr><td>Amateur VHF and up</td><td>6m, 2m, 1.25m, 70cm, 33cm, 23cm</td></tr>
+<tr><td>LoRa and ISM</td><td>LoRa 433, LoRa 868, LoRa 915</td></tr>
+<tr><td>Other services</td><td>Airband, MURS, Marine, GMRS/FRS, CB, ADS-B 978, ADS-B 1090</td></tr>
+<tr><td>Yours</td><td>Custom: any range you type</td></tr>
+</table>
+<p>A listed band is swept with half a band extra either side, so you can see a dip just outside it. Band edges follow your ITU region where they differ (160m, 80m, 40m, 6m, 2m, 70cm).</p>
+
+<h3 id="custom">7.1 Custom range</h3>
+<p>Use Custom for anything not in the list: marine channels, PMR446, AIS, a single frequency you care about, or the medium wave band. It's swept exactly as you typed it.</p>
+<p><b>Setting it.</b> BANDS → <b>Custom</b> opens the number pad. Type the start and press kHz or MHz, then the end. If a range is already set, the pad says <i>Now 6.960-7.240. Type the start, or KEEP it.</i>: <b>KEEP</b> opens the range you have.</p>
+<p><b>Changing it later.</b> On Antenna Check, the SWR Chart or the Smith Chart, tap <b>Custom</b> in the title bar.</p>
+<p><b>Moving it.</b> Two shortcuts move the range for you, centred on a frequency, about ±2% wide (at least ±50 kHz):</p>
+<ul>
+<li>Tune Mode's <b>CHECK</b> key, when no band covers the frequency you're on (see <a href="#tunecheck">8.1</a>).</li>
+<li>Typing a TARGET outside the Custom range: the pad says <i>Move Custom here? Replaces its cal. Press again.</i></li>
+</ul>
+<figure class="pair"><div><img src="img/custom_bands_set.png"><figcaption>The band list: Custom and its range.</figcaption></div><div><img src="img/keypad_move_custom.png"><figcaption>A target outside the range: press again to move it.</figcaption></div></figure>
+<p class="note"><b>NOTE — Calibration.</b> The Custom range has its own calibration slot (the Custom row in Calibrate). Moving or retyping the range clears that calibration, which is why the pad warns you first. If a range such as HF ALL already covers the new Custom range, that calibration is used instead, so nothing changes. If nothing covers it, readings turn grey with NO CAL until you calibrate Custom.</p>
+
+<!-- ===================================================== 8 -->
+<h2 id="tune" class="new">8 Tune Mode</h2>
+<p>Tune Mode measures one frequency over and over, so the SWR follows your hands as you trim, adjust a tuner or bend a radial. It opens at the dip Antenna Check last found, or at the band's target.</p>
+<figure class="ann"><img src="img/fig-tune.png"><figcaption>Figure 8-1 — Tune Mode: the readings, the meter and the keys.</figcaption></figure>
+<table class="wrap">
+<tr><th>Area</th><th>What it shows</th></tr>
+<tr><td>Big number</td><td>The SWR right now, in the same colours as Antenna Check (grey when not calibrated).</td></tr>
+<tr><td>best</td><td>The lowest SWR since you last changed frequency.</td></tr>
+<tr><td>FREQUENCY</td><td>The frequency measured. Turn the jog, or press − and +, to move it one STEP. Tap it to type any frequency, not just ham bands.</td></tr>
+<tr><td>STEP</td><td>How far each click moves: 1 kHz, 10 kHz, 100 kHz or 1 MHz. Press STEP, tap the row or push the jog to change it. It starts at 10 kHz, or 100 kHz above 100 MHz.</td></tr>
+<tr><td>IMPEDANCE</td><td>Resistance + j reactance at that frequency, in ohms.</td></tr>
+<tr><td>Meter</td><td>A bar from 1:1 to 3:1 and above. The white tick marks the best reading so far, so you can see when you've gone past it.</td></tr>
+</table>
+<p>MENU goes back and puts the band sweep back as it was.</p>
+
+<h3 id="tunecheck">8.1 CHECK</h3>
+<p><b>CHECK</b> opens Antenna Check right at the frequency you're on, with the target set to it:</p>
+<ol>
+<li>If a listed band covers the frequency, it opens that band (the narrowest one, if several do).</li>
+<li>If not, but your Custom range covers it, it opens Custom.</li>
+<li>If nothing covers it, the key turns orange and says <i>Moves Custom here: tap again</i>. Tap again to move the Custom range to that frequency (see <a href="#custom">7.1</a>). Any other key or a turn of the jog cancels.</li>
+</ol>
+<figure class="s"><img src="img/tune_check_armed.png"><figcaption>Figure 8-2 — 5.505 MHz, outside every band: tap CHECK again to move Custom there.</figcaption></figure>
+
+<!-- ===================================================== 9 -->
+<h2 id="charts">9 SWR and Smith charts</h2>
+<p>Both charts use the same band as Antenna Check, with a white marker you move with the jog or by tapping the chart. The marker's frequency is at the top left. BAND−, BANDS and BAND+ change the band; MENU goes back. Pushing the jog also goes back.</p>
+<figure class="pair"><div><img src="img/chart.png"><figcaption>SWR Chart, scale AUTO.</figcaption></div><div><img src="img/smith.png"><figcaption>Smith Chart.</figcaption></div></figure>
+<table class="wrap">
+<tr><th>Chart</th><th>Shows</th><th>Good to know</th></tr>
+<tr><td>SWR Chart</td><td>SWR across the sweep, SWR at the marker top right</td><td>The scale is <b>AUTO</b> (the smallest of 1-2, 1-3, 1-4 or 1-10 that fits), shown under the frequency. Tap the scale to fix it at one of those; it goes back to AUTO after power-off.</td></tr>
+<tr><td>Smith Chart</td><td>The band's impedance; SWR, R + jX and inductive or capacitive at the marker</td><td>Centre = a perfect 50 Ω. The green circle is SWR 2:1: inside it is under 2. Short is at the left, open at the right.</td></tr>
+</table>
+
+<!-- ===================================================== 10 -->
+<h2 id="hf">10 HF Overview</h2>
+<p>HF Overview sweeps 1.5 to 31 MHz once and draws the SWR curve, with the HF bands marked under it and the best SWR found in each band listed below. It's for multiband antennas such as an end-fed half-wave or a fan dipole. It uses the HF ALL calibration.</p>
+<figure class="pair"><div><img src="img/hf_overview.png"><figcaption>The whole of HF, best SWR per band below.</figcaption></div><div><img src="img/hf_marker_15m.png"><figcaption>Marker moved to 15m.</figcaption></div></figure>
+<ul>
+<li>The jog, or a tap on the chart, moves the marker. Its frequency and SWR show at the top.</li>
+<li><b>CHECK</b> (or a jog push) opens Antenna Check on the band under the marker. Between bands, it opens Tune Mode at that exact frequency instead.</li>
+<li>Without an HF ALL calibration, the screen says <i>No HF calibration</i> and the key reads <b>CAL</b>.</li>
+</ul>
+
+<!-- ===================================================== 11 -->
+<h2 id="cable">11 Cable Check</h2>
+<p>Cable Check measures a piece of coax from one end: how long it is, and whether the far end is open or shorted. It needs the HF ALL calibration.</p>
+<ol>
+<li>Connect the coax to PORT 1. Leave the far end open, with nothing on it (take any antenna or load off).</li>
+<li>Main menu → <b>Cable Check</b>.</li>
+<li>Choose the coax type with the jog or the <b>COAX</b> key (table below).</li>
+<li>Press <b>MEASURE</b> (or push the jog).</li>
+</ol>
+<figure class="pair"><div><img src="img/cable_2ft.png"><figcaption>A 2 ft cable, open at the far end.</figcaption></div><div><img src="img/cable_short.png"><figcaption>A short 50.5 ft along.</figcaption></div></figure>
+<p>The length shows in feet; <b>M</b> switches to metres (and <b>FT</b> back). The length is only as good as the velocity factor (VF): if your cable's data sheet gives a different VF, the length scales with it. Coax Test can measure a cable's real VF.</p>
+<table>
+<tr><th>Coax</th><th>VF</th><th>Coax</th><th>VF</th><th>Coax</th><th>VF</th></tr>
+<tr><td>RG-58</td><td>0.66</td><td>LMR-240</td><td>0.84</td><td>RG-316</td><td>0.69</td></tr>
+<tr><td>RG-8X</td><td>0.78</td><td>LMR-400</td><td>0.85</td><td>RG-6</td><td>0.85</td></tr>
+<tr><td>RG-213</td><td>0.66</td><td>RG-174</td><td>0.66</td><td>RG-59</td><td>0.66</td></tr>
+</table>
+<table class="wrap">
+<tr><th>Result</th><th>Meaning</th></tr>
+<tr><td>OPEN END</td><td>The cable is fine end to end.</td></tr>
+<tr><td>SHORT</td><td>The far end is shorted. If it should be open, there's a short at that distance: a crushed spot or a bad connector.</td></tr>
+<tr><td>Far end loaded</td><td>Something is still connected. Take the antenna or load off. A very long or lossy cable reads this way too.</td></tr>
+<tr><td>Too long</td><td>The cable is too long to measure.</td></tr>
+<tr><td>No reading</td><td>Calibrate HF ALL first.</td></tr>
+</table>
+<p class="tip"><b>TIP —</b> If every cable reads SHORT, the OPEN and SHORT were probably swapped during calibration. Recalibrate HF ALL with the parts checked.</p>
+
+<!-- ===================================================== 12 -->
+<h2 id="coax">12 Coax Test</h2>
+<p>Coax Test measures a cable's characteristic impedance (Z0) and, if you know its real length, its velocity factor (VF). It's handy for unmarked coax, swap-meet cable or a home-made line. It needs the HF ALL calibration, plus VHF/UHF for short cables.</p>
+<ol>
+<li>Main menu → <b>Coax Test</b>.</li>
+<li><b>Length (optional):</b> if you know the cable's real length, set it with the jog or − and +. Tap the STEP row to change the step. Leave it at <i>Not given</i> to skip the VF. Press <b>NEXT</b>.</li>
+<li><b>Step 1:</b> cable on PORT 1, far end open. Press MEASURE.</li>
+<li><b>Step 2:</b> put a short on the far end (a shorting plug, or the centre pin tied to the shield). Press MEASURE.</li>
+</ol>
+<figure class="pair"><div><img src="img/coax_open.png"><figcaption>Step 1: far end open.</figcaption></div><div><img src="img/coax_result.png"><figcaption>The result.</figcaption></div></figure>
+<table class="wrap">
+<tr><th>Result</th><th>What it means</th></tr>
+<tr><td>IMPEDANCE (Z0)</td><td>Worked out from the two measurements, Z0 = √(Z open × Z short). Needs no length or VF. Most coax is 50 or 75 Ω.</td></tr>
+<tr><td>VELOCITY FACTOR</td><td>Shown only if you gave a length. Pick the nearest coax in Cable Check for accurate lengths. Below 0.30 or above 1.00 means the length you gave is probably wrong.</td></tr>
+<tr><td>DELAY (ONE WAY)</td><td>How long the signal takes to travel the cable, in nanoseconds.</td></tr>
+</table>
+<p>AGAIN starts over; M / FT switches units. <i>The far end reads as a short</i> (step 1) means open the far end, or there's a short in the cable. <i>Couldn't tell</i> means the cable is too short or too long for a clean reading, or a connector is bad: try a longer piece, and check both ends. <i>That VF is unlikely</i> means the length you gave is probably wrong.</p>
+
+<!-- ===================================================== 13 -->
+<h2 id="thrucheck" class="new">13 Thru Check</h2>
+<p>Thru Check measures what gets through from PORT 1 to PORT 2 (S21): the loss of a cable, attenuator or filter you put between your two leads. It needs a calibration with the THRU step (see <a href="#thru">5.3</a>). Without one, it says <i>No THRU calibration</i> and the key reads <b>CAL</b>.</p>
+<p>Connect: PORT 1 → lead → the part you're testing → lead → PORT 2. Thru Check has three views; the yellow key moves between them: <b>FLEX</b> → <b>SWEEP</b> → <b>CHOKE</b> → FLEX.</p>
+
+<h3 id="flex">13.1 FLEX: finding a bad joint</h3>
+<p>FLEX measures one frequency over and over, fast, so you can flex a cable along its length and at each connector and catch a joint that cuts out.</p>
+<figure class="ann"><img src="img/fig-flex.png"><figcaption>Figure 13-1 — FLEX: the loss now, the worst drop, and a scrolling strip.</figcaption></figure>
+<table class="wrap">
+<tr><th>Verdict</th><th>Meaning</th></tr>
+<tr><td>STEADY</td><td>The loss hasn't changed: the cable is good.</td></tr>
+<tr><td>WOBBLE</td><td>Loss came and went: a tired connector or a cable that's starting to go.</td></tr>
+<tr><td>DROPOUT</td><td>It dropped out: a broken joint or conductor. Flex near where it happened to find it.</td></tr>
+<tr><td>NO SIGNAL</td><td>Open, or not joined: nothing is getting through.</td></tr>
+</table>
+<figure><img src="img/row-flex.png" style="width:90%"><figcaption>Figure 13-2 — STEADY, DROPOUT and NO SIGNAL.</figcaption></figure>
+<p>The worst drop is held on screen until you press <b>RESET</b> (or push the jog), so you can't miss a short dropout. Change the frequency with the jog, or <b>FREQ</b> to type it; it must be inside a range calibrated with THRU.</p>
+
+<h3 id="sweep">13.2 SWEEP: loss across a range</h3>
+<p>SWEEP shows loss across a whole calibrated range: for patch leads, attenuators and filters. The big number is the loss at the marker. Below it: LEAST LOSS and MOST LOSS with their frequencies, and WITHIN 3 dB, the pass band of a filter.</p>
+<figure class="s"><img src="img/thru_sweep_filter.png"><figcaption>Figure 13-3 — A band-pass filter: pass band 6.81 to 7.40 MHz.</figcaption></figure>
+<ul>
+<li>The jog or a tap moves the marker.</li>
+<li><b>RANGE</b> steps through the ranges you've calibrated with THRU.</li>
+<li>A jog push goes to FLEX at the marker's frequency.</li>
+<li><b>CHOKE</b> shows the same sweep as a choke's impedance (chapter 14).</li>
+</ul>
+
+<!-- ===================================================== 14 -->
+<h2 id="choke">14 Choke Check</h2>
+<p>Choke Check shows how well a common-mode choke (a "current balun" or "ugly balun") blocks: its impedance in ohms across the range, on a log scale with lines at 1k and 5k. It's handy for end-fed and other antennas where common-mode current on the coax causes trouble. Thru Check → SWEEP → <b>CHOKE</b>.</p>
+<p><b>Connect the winding in series</b>, between PORT 1 and PORT 2, not across them: one end of the choke's winding (for coax chokes, the shield) to PORT 1's lead, the other end to PORT 2's lead.</p>
+<figure class="pair"><div><img src="img/choke.png"><figcaption>A choke: GOOD at the marker.</figcaption></div><div><img src="img/choke_open.png"><figcaption>Nothing joined reads as OPEN?.</figcaption></div></figure>
+<p>Move the marker to your band. The verdict is judged there:</p>
+<table class="wrap">
+<tr><th>Verdict</th><th>Impedance at the marker</th></tr>
+<tr><td>WEAK</td><td>Under 1000 Ω: not enough to stop common-mode current</td></tr>
+<tr><td>OK</td><td>1000 to 5000 Ω</td></tr>
+<tr><td>GOOD</td><td>5000 Ω or more</td></tr>
+<tr><td>OPEN?</td><td>Over 50 000 Ω: probably nothing joined, or an open winding</td></tr>
+</table>
+<p>LEAST CHOKING shows the weakest point and where it is, and the line below it shows the range where the choke gives 1000 Ω or more. RANGE changes range, FLEX goes back to FLEX.</p>
+<p class="note"><b>NOTE —</b> This measures the choke on its own, on the bench. On an antenna, what it does also depends on the coax and the antenna.</p>
+
+<!-- ===================================================== 15 -->
+<h2 id="settings" class="new">15 Settings</h2>
+<p>Main menu → <b>Settings</b>. Tap a row, or select it and push the jog, to step to the next choice. Each change is saved straight away.</p>
+<table class="wrap">
+<tr><th>Setting</th><th>Choices</th><th>What it does</th></tr>
+<tr><td>Generator</td><td>Si5351, MS5351, SWC5351</td><td>Must match the oscillator chip in your H, or readings can go wrong on some bands.</td></tr>
+<tr><td>Screen</td><td>ports left, ports right</td><td>Which side the ports are on as you hold it. Touch and jog turn with the picture.</td></tr>
+<tr><td>Jog</td><td>normal, reversed</td><td>Reverses the jog if up and down feel backwards.</td></tr>
+<tr><td>Power on</td><td>last band, menu</td><td>What it shows when switched on: Antenna Check on the last band (default), or the main menu.</td></tr>
+<tr><td>ITU region</td><td>Region 1, 2, 3</td><td>The band plan for MODE targets and band edges. Region 1 is Europe and Africa, Region 2 the Americas (the default), Region 3 Asia-Pacific.</td></tr>
+<tr><td>PC link</td><td>USB, serial port</td><td>How PC programs reach the NanoVNA. Leave it on USB: set to serial port, it answers nothing over USB, and the capture page can't connect.</td></tr>
+<tr><td>Touch cal</td><td></td><td>Calibrates the touch screen. Tap the crosshairs as they appear, with the stylus or a fingernail.</td></tr>
+<tr><td>Firmware</td><td></td><td>Press once: it says <i>press again</i>. Press again: update (DFU) mode, ready for new firmware over USB. Switch off and on to cancel.</td></tr>
+<tr><td>About</td><td></td><td>The version (such as <b>Landscape v1.4</b>), credits and links.</td></tr>
+</table>
+<figure class="pair"><div><img src="img/menu_link.png"><figcaption>Settings, further down.</figcaption></div><div><img src="img/about.png"><figcaption>About: the version and credits.</figcaption></div></figure>
+<p class="tip"><b>TIP —</b> There's a small surprise on the About screen if you tap it five times.</p>
+
+<!-- ===================================================== 16 -->
+<h2 id="capture">16 Screenshots</h2>
+<p>The free capture page takes a picture of the NanoVNA's screen over USB. It runs in Chrome or Edge on a PC, or Chrome on an Android phone with a USB OTG adapter. Nothing needs installing, and nothing extra is in the firmware.</p>
+<div class="qr" style="max-width:120mm"><div><b>Capture page</b><img src="img/qr-capture.png"><a href="https://slushy90.github.io/NanoVNA-DipStick/">slushy90.github.io/NanoVNA-DipStick</a></div></div>
+<ol>
+<li>Plug the NanoVNA in with a USB data cable, switched on as normal.</li>
+<li>Open the page and press <b>CONNECT</b>, then pick the NanoVNA in the list.</li>
+<li>Go to the screen you want on the NanoVNA, and press <b>CAPTURE</b>.</li>
+<li><b>SAVE PNG</b> saves it; <b>SHARE</b> sends it straight to an app on a phone.</li>
+</ol>
+<p><b>Options</b> sets the saved size (x1 to x4, sharp pixels) and fixes a picture that comes out turned or with odd colours. Share your screens in the fork's <i>Show and tell</i> discussion on GitHub.</p>
+
+<!-- ===================================================== 17 -->
+<h2 id="trouble" class="new">17 Troubleshooting</h2>
+<table class="wrap">
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>NOT CALIBRATED, NO CAL or grey readings</td><td>No calibration covers what you're measuring. Calibrate that range, or check a Custom range is what you meant (an easy slip: 1.02 MHz instead of 10.2). See <a href="#nocal">5.5</a>.</td></tr>
+<tr><td>Picture on the wrong side</td><td>Settings → Screen.</td></tr>
+<tr><td>Jog runs backwards</td><td>Settings → Jog.</td></tr>
+<tr><td>Taps land in the wrong place</td><td>Settings → Touch cal, with the stylus or a fingernail.</td></tr>
+<tr><td>Every cable reads SHORT</td><td>OPEN and SHORT were swapped while calibrating. Recalibrate HF ALL with the parts checked.</td></tr>
+<tr><td>Readings look wrong on every band</td><td>Check Settings → Generator matches your H's chip, then recalibrate.</td></tr>
+<tr><td>SWR looks odd after changing a lead or adapter</td><td>Calibrate again with the new lead or adapter fitted.</td></tr>
+<tr><td>Thru Check says No THRU calibration</td><td>Calibrate a range and do step 4, THRU, with the leads joined by the barrel.</td></tr>
+<tr><td>Thru Check reads NO SIGNAL</td><td>Nothing is getting through: check both leads are on, and the part isn't open.</td></tr>
+<tr><td>Choke Check reads OPEN? on a choke</td><td>The winding isn't joined in series between the leads, or is open.</td></tr>
+<tr><td>The capture page can't connect</td><td>Use a data cable; check Settings → PC link is USB; on a phone use Chrome and an OTG adapter. Close any PC program using the NanoVNA.</td></tr>
+<tr><td>Blank screen after flashing</td><td>Hold the jog in while switching on, and flash your backup or this file again. Check you didn't flash the H4 file.</td></tr>
+<tr><td>No battery percentage</td><td>Older NanoVNA-H boards can't measure the battery. Nothing is wrong.</td></tr>
+<tr><td>Flash didn't keep the calibration</td><td>Try again; if it happens twice, open an issue on GitHub.</td></tr>
+</table>
+<p>Questions go to the fork's <b>Discussions</b> page, problems to its <b>Issues</b> page, at <a href="https://github.com/Slushy90/NanoVNA-DipStick">github.com/Slushy90/NanoVNA-DipStick</a>. Please don't report problems with this fork on Dude Tested's repository.</p>
+
+<!-- ===================================================== 18 -->
+<h2 id="specs">18 Specifications</h2>
+<table class="wrap">
+<tr><th>Item</th><th>DipStick Lite Landscape v1.4</th></tr>
+<tr><td>Hardware</td><td>2.8" NanoVNA-H (STM32F072, 320 × 240 screen)</td></tr>
+<tr><td>Based on</td><td>DipStick Lite 0.18 test 4, Smith chart build</td></tr>
+<tr><td>Firmware size</td><td>About 95.6 KB of the 96 KB set aside for firmware</td></tr>
+<tr><td>Sweep points</td><td>101 per sweep; Tune Mode and FLEX measure one frequency over and over</td></tr>
+<tr><td>Calibration</td><td>OPEN, SHORT, LOAD, optional THRU; 4 preset ranges plus Custom</td></tr>
+<tr><td>Measurements</td><td>S11 on PORT 1 (SWR, impedance, length, Z0, VF); S21 PORT 1 to PORT 2 (loss, choke impedance)</td></tr>
+<tr><td>Tune Mode steps</td><td>1 kHz, 10 kHz, 100 kHz, 1 MHz</td></tr>
+<tr><td>Bands</td><td>26 listed bands plus Custom</td></tr>
+<tr><td>SD card</td><td>Not supported in this build</td></tr>
+<tr><td>Licence</td><td>GNU GPL version 3 or later</td></tr>
+</table>
+
+<!-- ===================================================== 19 -->
+<h2 id="quick" class="new">19 Quick reference</h2>
+<table class="wrap">
+<tr><th>Screen</th><th>Jog up / down</th><th>Jog push</th><th>Keys</th></tr>
+<tr><td>Lists</td><td>Move one row</td><td>Open</td><td>DOWN · UP · OPEN · MENU</td></tr>
+<tr><td>Antenna Check</td><td>Move the target</td><td>Next MODE</td><td>BAND− · BAND+ · BANDS (CAL) · MENU</td></tr>
+<tr><td>Tune Mode</td><td>Move one STEP</td><td>Next STEP</td><td>STEP · − · + · MENU, and CHECK</td></tr>
+<tr><td>SWR, Smith charts</td><td>Move the marker</td><td>Back</td><td>BAND− · BAND+ · BANDS · MENU</td></tr>
+<tr><td>HF Overview</td><td>Move the marker</td><td>CHECK</td><td>CHECK (CAL) · MENU</td></tr>
+<tr><td>Cable Check</td><td>Coax type</td><td>MEASURE</td><td>COAX · M/FT · MEASURE · MENU</td></tr>
+<tr><td>Coax Test</td><td>Length</td><td>The yellow key</td><td>− · + · NEXT, MEASURE, AGAIN · MENU/BACK</td></tr>
+<tr><td>Calibrate step</td><td>—</td><td>MEASURE</td><td>SKIP or IGNORE · MEASURE · BACK</td></tr>
+<tr><td>Thru Check FLEX</td><td>Move the frequency</td><td>RESET</td><td>RESET · FREQ · SWEEP · MENU</td></tr>
+<tr><td>Thru Check SWEEP</td><td>Move the marker</td><td>FLEX at the marker</td><td>RANGE · CHOKE · MENU</td></tr>
+<tr><td>Choke Check</td><td>Move the marker</td><td>FLEX at the marker</td><td>RANGE · FLEX · MENU</td></tr>
+<tr><td>Number pad</td><td>—</td><td>MHz</td><td>kHz · MHz · BACK or KEEP (RESET on TARGET)</td></tr>
+</table>
+<p>A long push of the jog goes back one screen, everywhere. Hold the jog in while switching on for update (DFU) mode.</p>
+<h3>Taps</h3>
+<table class="wrap">
+<tr><th>Tap</th><th>Where</th><th>Does</th></tr>
+<tr><td>TARGET row</td><td>Antenna Check</td><td>Type a target</td></tr>
+<tr><td>MODE row</td><td>Antenna Check</td><td>Next MODE</td></tr>
+<tr><td>Custom in the title bar</td><td>Antenna Check, charts</td><td>Type a new Custom range</td></tr>
+<tr><td>FREQUENCY, STEP rows</td><td>Tune Mode</td><td>Type a frequency; next step</td></tr>
+<tr><td>The scale</td><td>SWR Chart</td><td>AUTO, 1-2, 1-3, 1-4, 1-10</td></tr>
+<tr><td>The chart</td><td>Charts, HF Overview, SWEEP, Choke</td><td>Move the marker</td></tr>
+</table>
+
+<!-- ===================================================== 20 -->
+<h2 id="credits">20 Licence and credits</h2>
+<p><b>DipStick</b> and <b>DipStick Lite</b> are by <b>Dude Tested and Friends</b>: <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">github.com/HamRadioDude/NanoVNA-DipStick</a>, <a href="https://youtube.com/@DudeTested">youtube.com/@DudeTested</a>. They are built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.</p>
+<p>The landscape version, Thru Check, Choke Check and the capture page are by <b>Slushy90</b>: <a href="https://github.com/Slushy90/NanoVNA-DipStick">github.com/Slushy90/NanoVNA-DipStick</a>. The NO DIP fix for a best SWR of 10 or more went into official Lite from this fork.</p>
+<p>The firmware is free software under the GNU General Public License, version 3 or later. You may share and change it under the same licence; the source is at the links above. It comes with no warranty.</p>
+
+<h2 id="history">21 Revision history</h2>
+<table class="wrap">
+<tr><th>Manual revision</th><th>Date</th><th>Firmware</th><th>Changes</th></tr>
+<tr><td>1</td><td>21 Dec 2026</td><td>Landscape v1.4</td><td>First edition.</td></tr>
+</table>
+</body></html>
