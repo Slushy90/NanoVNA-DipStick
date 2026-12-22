@@ -1,23 +1,23 @@
 # DipStick Lite in landscape for the 2.8" NanoVNA-H
 
-**Unofficial fork by Slushy90.** Dude Tested's DipStick Lite (0.18 test 4) for the 2.8"
-NanoVNA-H, turned on its side to use the whole 320 x 240 screen, with a few extras.
-Tested on a 2.8" NanoVNA-H only: it is **not** for the 4" NanoVNA-H4. Calibrations carry
-over from official Lite. Please report problems with this fork here, not on
-HamRadioDude's repo.
+**Unofficial fork by Slushy90** of Dude Tested's DipStick Lite (0.18 test 4), turned on its side to use the
+whole 320 x 240 screen of the **2.8" NanoVNA-H**, with a few extras. **Not** for the 4" NanoVNA-H4.
 
-**Download:** the latest firmware (.bin) is on the
-[Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest).
-**Easiest: install from your browser.** The [browser installer](https://slushy90.github.io/NanoVNA-DipStick/flash/)
-(Chrome or Edge on a computer) backs up your unit, installs the latest release and keeps your calibrations,
-with nothing else to install on a Mac. On Windows it needs a one-off USB driver step, explained on the page.
-It also works on units that STM32CubeProgrammer says have 64 KB.
+## Links
 
-**New to flashing?** Follow the step-by-step [installation guide](INSTALL.md), with pictures.
-**Questions, or something to show off?** Use [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions): Q&A for help, and
-[Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell) for your captures and antennas.
+| | What it's for |
+|---|---|
+| **[Install from your browser](https://slushy90.github.io/NanoVNA-DipStick/flash/)** | The easiest way. Chrome or Edge on a computer: backs up your unit, installs the latest release, keeps your calibrations. Windows needs a one-off driver step, explained on the page. |
+| **[Download (Releases)](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest)** | The firmware file (.bin), release notes, and the install guide as a PDF. |
+| **[Installation guide](INSTALL.md)** | Step by step with pictures, using STM32CubeProgrammer. Includes [what to do if it says 64 KB](INSTALL.md#if-stm32cubeprogrammer-shows-64-kb). |
+| **[User manual (PDF)](doc/DipStick-Lite-Landscape-User-Manual.pdf)** | Every screen, key and message, with pictures. |
+| **[Screen capture](https://slushy90.github.io/NanoVNA-DipStick/)** | Take a picture of the NanoVNA's screen over USB, from Chrome on a PC or an Android phone. |
+| **[Questions (Q&A)](https://github.com/Slushy90/NanoVNA-DipStick/discussions)** | Ask for help, suggest ideas. |
+| **[Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell)** | Share your captures and antennas. |
+| **[Report a problem](https://github.com/Slushy90/NanoVNA-DipStick/issues)** | Something wrong with this fork. Include Settings → About (it shows the version). |
+| **[Original DipStick by Dude Tested](https://github.com/HamRadioDude/NanoVNA-DipStick)** | The firmware this is based on, for the H4 and portrait Lite. Please don't report this fork's problems there. |
 
-**User manual:** [DipStick Lite Landscape User Manual (PDF)](doc/DipStick-Lite-Landscape-User-Manual.pdf): every screen, key and message, with pictures.
+Tested on a 2.8" NanoVNA-H. Calibrations carry over from official Lite, both ways.
 
 ## What it does, in plain words
 
