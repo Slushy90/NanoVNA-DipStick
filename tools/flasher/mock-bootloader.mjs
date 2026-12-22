@@ -1,7 +1,7 @@
 // A simulated STM32F072 system bootloader (DfuSe) behind a WebUSB-shaped device, for the tests
 import { FLASH, FULL } from './dfu.js';
 export class Bootloader {
-  constructor({ pages = 64, readLimit = FULL, xfer = 2048, startState = 2 } = {}) {
+  constructor({ pages = 64, readLimit = FULL, xfer = 2048, startState = 2, noName = false } = {}) {
     this.flash = new Uint8Array(FULL);
     for (let i = 0; i < FULL; i++) this.flash[i] = (i * 7 + 3) & 255;    // old firmware + calibrations
     new DataView(this.flash.buffer).setUint32(0, 0x20004000, true);        // with a real start: stack top,
@@ -11,7 +11,7 @@ export class Bootloader {
     this.erased = new Set();
     const name = `@Internal Flash  /0x08000000/${String(pages).padStart(3, '0')}*0002Kg`;
     this.configuration = { interfaces: [{ interfaceNumber: 0, alternates: [
-      { alternateSetting: 0, interfaceClass: 0xfe, interfaceSubclass: 1, interfaceName: name },
+      { alternateSetting: 0, interfaceClass: 0xfe, interfaceSubclass: 1, interfaceName: noName ? null : name, realName: name },
       { alternateSetting: 1, interfaceClass: 0xfe, interfaceSubclass: 1, interfaceName: '@Option Bytes  /0x1FFFF800/01*016 e' }] }] };
   }
   async open() { this.opened = true; }
@@ -22,6 +22,12 @@ export class Bootloader {
   stall(why) { this.log.push('STALL ' + why); this.state = 10; return { status: 'stall' }; }
   async controlTransferIn(setup, len) {
     if (this.left) throw new Error('device gone');
+    if (setup.requestType === 'standard' && (setup.value >> 8) === 3) {   // string descriptor
+      const t = this.configuration.interfaces[0].alternates[0].realName || '';
+      const d = new Uint8Array(2 + 2 * t.length); d[0] = d.length; d[1] = 3;
+      for (let k = 0; k < t.length; k++) d[2 + 2 * k] = t.charCodeAt(k);
+      return { status: 'ok', data: new DataView(d.buffer) };
+    }
     if (setup.requestType === 'standard') {
       // config descriptor: config(9) + interface(9) + DFU functional(9)
       const d = new Uint8Array([9, 2, 27, 0, 1, 1, 0, 0x80, 50, 9, 4, 0, 0, 0, 0xfe, 1, 2, 4,

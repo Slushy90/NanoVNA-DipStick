@@ -103,5 +103,14 @@ console.log('7. Restore a backup');
   ok(e && /64 or 128 KB/.test(e.message), 'a firmware file is refused as a backup');
 }
 
+console.log('8. Windows: the browser gives no name for the flash');
+{
+  const bl = new Bootloader({ noName: true }); const dfu = new DfuSe(bl); await dfu.open();
+  ok(dfu.layout && dfu.layout.kb === 128, 'the size is read from the string descriptor instead: 128 KB');
+  const bl2 = new Bootloader({ noName: true, pages: 128 }); const d2 = new DfuSe(bl2); await d2.open();
+  let e = null; try { await install(d2, fw); } catch (x) { e = x; }
+  ok(e && /isn't a 2.8"/.test(e.message), '...so an H4 is still refused there');
+}
+
 console.log(`\n${fails ? 'FAILED' : 'ALL PASSED'}: ${fails} failure(s)`);
 process.exit(fails ? 1 : 0);
