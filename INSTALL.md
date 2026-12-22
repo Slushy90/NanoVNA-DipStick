@@ -35,31 +35,26 @@ the .bin.
 
 Already running DipStick Lite? **Settings → Firmware**, pressed twice, does the same.
 
-### Step 3 (Windows, first time only): the USB driver
-
-The browser needs Windows' standard **WinUSB** driver for update mode. You only do this once
-per computer.
-
-1. Download and run **[Zadig](https://zadig.akeo.ie/)** (no install needed), with the NanoVNA
-   still in update mode.
-2. Click **Options → List All Devices**.
-3. In the drop-down, pick **STM32 BOOTLOADER**.
-4. Check the box to the right of the green arrow says **WinUSB**, and click **Replace Driver**
-   (or **Install Driver**). Wait for "successfully".
-
-> After this, STM32CubeProgrammer won't see the NanoVNA in update mode. That's only a problem if
-> you want Way 2 later: reinstalling STM32CubeProgrammer puts its driver back.
-
-On a **Mac** there's nothing to do. On **Linux**, if CONNECT shows nothing, the page has a
-one-line fix under "Linux".
-
-### Step 4: Connect
+### Step 3: Connect
 
 Press **CONNECT**. A small window lists USB devices: pick **STM32 BOOTLOADER**, then
 **Connect**. The page says **Connected in update mode, 128 KB**. Many units say **64 KB**
 instead: that's fine here.
 
-### Step 5: Install
+**Windows: nothing in the list?** Windows needs a driver for update mode. If STM32CubeProgrammer
+has ever been installed on the PC, it's already there and it just works. If not, either:
+
+- **Install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html)**
+  (Part 2 below): its driver comes with it. Then press CONNECT again.
+- **Or use [Zadig](https://zadig.akeo.ie/)** (no install needed), with the NanoVNA in update mode:
+  **Options → List All Devices**, pick **STM32 BOOTLOADER**, check the box right of the green
+  arrow says **WinUSB**, then **Replace Driver**. After that, STM32CubeProgrammer won't see the
+  NanoVNA in update mode until you reinstall it.
+
+On a **Mac** nothing is needed. On **Linux**, if the list is empty, the page has a one-line fix
+under "Linux".
+
+### Step 4: Install
 
 Press **INSTALL**, and leave it alone for about a minute. Don't unplug or switch off.
 
@@ -76,7 +71,7 @@ Press **INSTALL**, and leave it alone for about a minute. Don't unplug or switch
 
 ![Installed and checked](doc/install/web-4-done.png)
 
-### Step 6: Check
+### Step 5: Check
 
 On the NanoVNA, open **Settings → About**: it shows **Landscape** and the version.
 **Calibrate** still shows your **SAVED** ranges. If the screen stays white, switch it off and on.
@@ -94,7 +89,7 @@ settings.
 ### If the browser installer doesn't work
 
 - **Nothing in the CONNECT list:** not in update mode (white screen), a charge-only cable, or
-  on Windows the driver step isn't done. Try another USB port, not a hub.
+  on Windows no driver yet (Step 3). Try another USB port, not a hub.
 - **"Access denied" or "Unable to claim interface":** close STM32CubeProgrammer and anything
   else using the NanoVNA, then CONNECT again.
 - **It stopped part-way:** nothing is lost. Update mode is built into the chip and can't be
@@ -248,28 +243,27 @@ STM32CubeProgrammer believes it and refuses the file; a free tool called
    unpack it twice) and open the **win64** folder inside.
 3. Copy the DipStick **.bin** from Part 1 into that **win64** folder.
 4. Put the NanoVNA in update mode (Part 3 step 3: white screen).
-5. dfu-util needs a different USB driver. Download and run [Zadig](https://zadig.akeo.ie/),
-   click **Options → List All Devices**, pick **STM32 BOOTLOADER**, check the box on
-   the right says **WinUSB**, and click **Replace Driver** (or **Install Driver**).
-   This only affects the NanoVNA in update mode.
-6. In the **win64** folder, click the address bar, type `cmd` and press Enter.
+5. In the **win64** folder, click the address bar, type `cmd` and press Enter.
    A command window opens in that folder.
-7. Check dfu-util can see the NanoVNA:
+6. Check dfu-util can see the NanoVNA:
    ```
    dfu-util -l
    ```
-   It should list a device with `[0483:df11]`.
-8. Back up what's on it now (firmware, calibrations and settings):
+   It should list a device with `[0483:df11]`. If it lists nothing, Windows needs a
+   different driver for it: run [Zadig](https://zadig.akeo.ie/), click **Options → List All
+   Devices**, pick **STM32 BOOTLOADER**, check the box on the right says **WinUSB**, click
+   **Replace Driver**, then try `dfu-util -l` again.
+7. Back up what's on it now (firmware, calibrations and settings):
    ```
    dfu-util -d 0483:df11 -a 0 -s 0x08000000:131072 -U NanoVNA-H-backup.bin
    ```
-9. Install the new firmware (type the .bin's name exactly as it is in the folder):
+8. Install the new firmware (type the .bin's name exactly as it is in the folder):
    ```
    dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D NanoVNA-H_DipStick-Lite-Landscape-v1.4.bin
    ```
    When it says **Download done**, it's finished. Carry on from Part 6.
 
-After Zadig, STM32CubeProgrammer won't see the NanoVNA in update mode any more.
+If you used Zadig, STM32CubeProgrammer won't see the NanoVNA in update mode any more.
 That's fine, because you use dfu-util from now on. To undo it, reinstall
 STM32CubeProgrammer, which puts its own driver back.
 
@@ -308,7 +302,7 @@ front if it says it can't open the device.
 
 - Download Dude Tested's Lite .bin from
   [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick/releases),
-  then repeat Parts 3 and 5 with it (or step 9 of the 64 KB section, with its file
+  then repeat Parts 3 and 5 with it (or step 8 of the 64 KB section, with its file
   name). Your calibrations carry over.
 
 **Still stuck?** Ask in [Discussions Q&A](https://github.com/Slushy90/NanoVNA-DipStick/discussions), or open an issue on

@@ -63,10 +63,10 @@
     </ol>
     <p class="muted small">Already running DipStick Lite? Settings → Firmware, pressed twice, does the same.</p>
     <details>
-      <summary>Windows: first time only, the USB driver</summary>
-      <p class="small">The browser needs the WinUSB driver for update mode. In update mode, run <a href="https://zadig.akeo.ie/">Zadig</a>,
-        click <b>Options → List All Devices</b>, pick <b>STM32 BOOTLOADER</b>, check the right-hand box says <b>WinUSB</b>, then <b>Replace Driver</b> (or Install Driver).
-        Afterwards STM32CubeProgrammer won't see the NanoVNA in update mode; reinstalling it puts its driver back.</p>
+      <summary>Windows: if CONNECT shows nothing</summary>
+      <p class="small">Windows needs a driver for update mode. If you've ever installed <b>STM32CubeProgrammer</b>, you already have one and it just works.
+        If not, the easiest fix is to install <a href="https://www.st.com/en/development-tools/stm32cubeprog.html">STM32CubeProgrammer</a> (its driver comes with it).
+        Or, in update mode, run <a href="https://zadig.akeo.ie/">Zadig</a>: <b>Options → List All Devices</b>, pick <b>STM32 BOOTLOADER</b>, check the right-hand box says <b>WinUSB</b>, then <b>Replace Driver</b>.</p>
     </details>
     <details>
       <summary>Linux: if CONNECT shows nothing, or says access denied</summary>
@@ -102,7 +102,7 @@
   <details>
     <summary>Trouble?</summary>
     <ul class="small">
-      <li><b>Nothing in the CONNECT list:</b> it isn't in update mode (white screen), the cable is charge-only, or on Windows the driver step above hasn't been done. A USB 2 port or hub can help.</li>
+      <li><b>Nothing in the CONNECT list:</b> it isn't in update mode (white screen), the cable is charge-only, or on Windows there's no driver yet (see "Windows: if CONNECT shows nothing" above). Try another USB port.</li>
       <li><b>"Access denied" or "Unable to claim interface":</b> close STM32CubeProgrammer and any other program using the NanoVNA. On Linux, see the udev step.</li>
       <li><b>It stopped part-way:</b> don't panic. Update mode is built into the chip and can't be erased. Switch off, back into update mode, CONNECT, INSTALL again.</li>
       <li><b>Something else:</b> <a href="https://github.com/Slushy90/NanoVNA-DipStick/issues">open an issue</a>, with what the page said.</li>

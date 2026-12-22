@@ -7,7 +7,7 @@ whole 320 x 240 screen of the **2.8" NanoVNA-H**, with a few extras. **Not** for
 
 | | What it's for |
 |---|---|
-| **[Install from your browser](https://slushy90.github.io/NanoVNA-DipStick/flash/)** | The easiest way. Chrome or Edge on a computer: backs up your unit, installs the latest release, keeps your calibrations. Windows needs a one-off driver step, explained on the page. |
+| **[Install from your browser](https://slushy90.github.io/NanoVNA-DipStick/flash/)** | The easiest way. Chrome or Edge on a computer: backs up your unit, installs the latest release, keeps your calibrations. No extra software if STM32CubeProgrammer has ever been installed on your PC; otherwise there's a one-off driver step, explained on the page. |
 | **[Download (Releases)](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest)** | The firmware file (.bin), release notes, and the install guide as a PDF. |
 | **[Installation guide](INSTALL.md)** | Step by step with pictures, using STM32CubeProgrammer. Includes [what to do if it says 64 KB](INSTALL.md#if-stm32cubeprogrammer-shows-64-kb). |
 | **[User manual (PDF)](doc/DipStick-Lite-Landscape-User-Manual.pdf)** | Every screen, key and message, with pictures. |
