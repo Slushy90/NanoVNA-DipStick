@@ -6,14 +6,105 @@ and **your calibrations are kept**.
 
 > **Not for the 4" NanoVNA-H4.** This firmware is for the 2.8" NanoVNA-H only.
 
-> **Quicker way: the [browser installer](https://slushy90.github.io/NanoVNA-DipStick/flash/).**
-> In Chrome or Edge on a computer: put the NanoVNA in update mode (Part 3, step 3), press
-> CONNECT, then INSTALL. It saves the backup for you, keeps your calibrations, and works on
-> "64 KB" units too. On Windows it needs a one-off driver step (Zadig), explained on the page;
-> after that, STM32CubeProgrammer won't see the NanoVNA in update mode until you reinstall it.
-> The rest of this guide is the STM32CubeProgrammer way, which needs no driver change.
+There are two ways to install it. Both keep your calibrations:
 
-## What you need
+- **[Way 1: the browser installer](#way-1-the-browser-installer-quickest)** (quickest): a web page
+  in Chrome or Edge. A few clicks, and it makes the backup for you.
+- **[Way 2: STM32CubeProgrammer](#way-2-stm32cubeprogrammer)**: ST's free programming tool, if
+  you'd rather use it or the browser way doesn't work for you.
+
+## Way 1: the browser installer (quickest)
+
+**What you need:** a computer (Windows, Mac or Linux) with **Chrome** or **Edge**, the
+NanoVNA, and a USB-C **data** cable. Phones can't do this.
+
+### Step 1: Open the installer
+
+Go to **[slushy90.github.io/NanoVNA-DipStick/flash](https://slushy90.github.io/NanoVNA-DipStick/flash/)**.
+Under **Choose the firmware**, **Latest release** is already ticked, with a green tick under it
+once it has loaded and checked the file. To install a different version, tick the second option and choose
+the .bin.
+
+![Latest release, ticked](doc/install/web-1-choose.png)
+
+### Step 2: Put the NanoVNA in update mode
+
+1. Switch the NanoVNA **off** and plug it into the computer.
+2. **Hold the jog switch pressed in**, and switch it **on**. Let go. The screen stays
+   **white** (or dark): that's update mode.
+
+Already running DipStick Lite? **Settings → Firmware**, pressed twice, does the same.
+
+### Step 3 (Windows, first time only): the USB driver
+
+The browser needs Windows' standard **WinUSB** driver for update mode. You only do this once
+per computer.
+
+1. Download and run **[Zadig](https://zadig.akeo.ie/)** (no install needed), with the NanoVNA
+   still in update mode.
+2. Click **Options → List All Devices**.
+3. In the drop-down, pick **STM32 BOOTLOADER**.
+4. Check the box to the right of the green arrow says **WinUSB**, and click **Replace Driver**
+   (or **Install Driver**). Wait for "successfully".
+
+> After this, STM32CubeProgrammer won't see the NanoVNA in update mode. That's only a problem if
+> you want Way 2 later: reinstalling STM32CubeProgrammer puts its driver back.
+
+On a **Mac** there's nothing to do. On **Linux**, if CONNECT shows nothing, the page has a
+one-line fix under "Linux".
+
+### Step 4: Connect
+
+Press **CONNECT**. A small window lists USB devices: pick **STM32 BOOTLOADER**, then
+**Connect**. The page says **Connected in update mode, 128 KB**. Many units say **64 KB**
+instead: that's fine here.
+
+### Step 5: Install
+
+Press **INSTALL**, and leave it alone for about a minute. Don't unplug or switch off.
+
+1. **Backup:** it reads the whole chip, and the backup file **downloads by itself**
+   (`NanoVNA-H-backup-....bin`, 128 KB). Keep it: it has the old firmware, your
+   calibrations and your settings.
+2. **Erase** and **Write:** only the firmware area. Your calibrations are never touched.
+3. **Verify:** it reads everything back and checks it matches, byte for byte.
+4. **Start:** the NanoVNA restarts by itself into the new firmware.
+
+![The backup saves itself first](doc/install/web-2-backup.png)
+
+![Backup and Erase done: writing](doc/install/web-3-writing.png)
+
+![Installed and checked](doc/install/web-4-done.png)
+
+### Step 6: Check
+
+On the NanoVNA, open **Settings → About**: it shows **Landscape** and the version.
+**Calibrate** still shows your **SAVED** ranges. If the screen stays white, switch it off and on.
+
+![About: Landscape by Slushy90](doc/install/08-about.png)
+
+That's it. The rest of this guide is Way 2.
+
+### Putting a backup back
+
+Under **Restore a backup** on the same page: connect in update mode (CONNECT only), choose
+the backup file, then **RESTORE**. It puts everything back as it was, firmware, calibrations and
+settings.
+
+### If the browser installer doesn't work
+
+- **Nothing in the CONNECT list:** not in update mode (white screen), a charge-only cable, or
+  on Windows the driver step isn't done. Try another USB port, not a hub.
+- **"Access denied" or "Unable to claim interface":** close STM32CubeProgrammer and anything
+  else using the NanoVNA, then CONNECT again.
+- **It stopped part-way:** nothing is lost. Update mode is built into the chip and can't be
+  erased. Switch off, back into update mode, CONNECT, INSTALL again.
+- **Still stuck:** use Way 2, or [open an issue](https://github.com/Slushy90/NanoVNA-DipStick/issues)
+  with what the page said.
+
+## Way 2: STM32CubeProgrammer
+
+### What you need
 
 - A **Windows PC or laptop**. STM32CubeProgrammer also runs on Mac and Linux, and the
   steps are the same once it's installed.
@@ -21,7 +112,7 @@ and **your calibrations are kept**.
   sees the NanoVNA, try a different cable first.
 - Your NanoVNA-H, charged.
 
-## The two golden rules
+### The two golden rules
 
 1. **Never use "Full chip erase".** It wipes your calibrations and settings.
 2. **Make the backup in Part 4.** If anything goes wrong, it puts everything back as it was.
@@ -140,6 +231,9 @@ choke, a filter) in **[Show and tell](https://github.com/Slushy90/NanoVNA-DipSti
 ## If something goes wrong
 
 ### If STM32CubeProgrammer shows 64 KB
+
+**Easiest fix: use [Way 1, the browser installer](#way-1-the-browser-installer-quickest).** It
+doesn't go by the size the chip reports. Or use dfu-util, as below.
 
 Your NanoVNA almost certainly has the full 128 KB: its original firmware is bigger
 than 64 KB, so the memory is there. Only the size the chip reports is wrong.
