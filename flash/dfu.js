@@ -56,14 +56,26 @@ export class DfuSe {
     this.intf = found.i; this.alt = found.a; this.altName = found.name;
     await d.claimInterface(this.intf);
     if (this.alt) await d.selectAlternateInterface(this.intf, this.alt);
-    this.layout = flashLayout(this.altName);
-    // wTransferSize from the DFU functional descriptor (type 0x21) in the configuration
+    // The configuration descriptor: wTransferSize from the DFU functional descriptor (type 0x21),
+    // and the alternate's string index, for when the browser didn't give us its name (Windows)
+    let strIdx = 0;
     try {
       const r = await d.controlTransferIn({ requestType: 'standard', recipient: 'device', request: 6, value: 0x0200, index: 0 }, 512);
-      const v = new Uint8Array(r.data.buffer);
-      for (let p = 0; p + 1 < v.length && v[p]; p += v[p])
+      const v = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+      for (let p = 0; p + 1 < v.length && v[p]; p += v[p]) {
         if (v[p + 1] === 0x21 && v[p] >= 7) { const t = v[p + 5] | v[p + 6] << 8; if (t >= 64) this.xfer = Math.min(t, 2048); }
+        if (v[p + 1] === 4 && v[p] >= 9 && v[p + 2] === this.intf && v[p + 3] === this.alt) strIdx = v[p + 8];
+      }
     } catch (e) { /* keep 2048 */ }
+    if (!this.altName && strIdx) {
+      try {
+        const r = await d.controlTransferIn({ requestType: 'standard', recipient: 'device', request: 6, value: 0x0300 | strIdx, index: 0x0409 }, 255);
+        const v = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+        let t = ''; for (let k = 2; k + 1 < Math.min(v[0], v.length); k += 2) t += String.fromCharCode(v[k] | v[k + 1] << 8);
+        this.altName = t;
+      } catch (e) { /* no name: carry on without the size */ }
+    }
+    this.layout = flashLayout(this.altName);
     await this.idle();
   }
 

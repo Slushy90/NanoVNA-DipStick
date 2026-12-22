@@ -137,6 +137,7 @@ function setStage(s, frac) {
   const n = order.indexOf(s);
   $('bar').style.width = (n < 0 ? 0 : (n + frac) / order.length * 100) + '%';
 }
+function doneStages() { for (const li of $('stages').children) li.className = 'done'; $('bar').style.width = '100%'; }
 function resetStages() { for (const li of $('stages').children) li.className = ''; $('bar').style.width = '0'; }
 function refresh() {
   $('install').disabled = busy || !dfu || !image;
@@ -223,7 +224,7 @@ $('install').onclick = () => run(async () => {
       if (partial) $('devinfo').innerHTML = '<span class="err">This unit only lets 64 KB be read, so the backup has the old firmware but not your calibrations. They are kept on the unit anyway.</span>';
     }
   });
-  setStage('start', 1);
+  doneStages();
   status((r.partial ? 'Installed (checked as far as the unit lets it be read). ' : 'Installed and checked. ') +
     'The NanoVNA restarts by itself: check Settings → About. If the screen stays white, switch it off and on.', 'ok');
   dfu = null; if (!r.partial) $('devinfo').textContent = 'Disconnected. To install again, put it back in update mode and CONNECT.';
@@ -237,7 +238,7 @@ $('restore').onclick = async () => {
   const buf = await f.arrayBuffer();
   run(async () => {
     await restore(dfu, buf, { step: (s, d, t) => { status(label[s] || ''); setStage(s, d / t); } });
-    setStage('start', 1);
+    doneStages();
     status('Backup restored. The NanoVNA restarts by itself.', 'ok');
     dfu = null; $('devinfo').textContent = 'Disconnected.';
   });
