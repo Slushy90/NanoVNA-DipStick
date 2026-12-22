@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NanoVNA-H firmware installer · DipStick Lite Landscape</title>
+<style>
+  :root { --bg:#111; --panel:#1d1d1d; --key:#2c2c2c; --text:#eee; --muted:#9a9a9a; --accent:#ffc800; --warn:#ff8a1e; --bad:#ff4d4d; --good:#2fd35a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, sans-serif; }
+  header { background:var(--accent); color:#000; font-weight:700; padding:10px 14px; letter-spacing:.03em; }
+  main { max-width:760px; margin:0 auto; padding:14px; }
+  h2 { font-size:18px; margin:22px 0 8px; display:flex; gap:10px; align-items:center; }
+  h2 .n { background:var(--accent); color:#000; border-radius:50%; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex:none; }
+  .card { background:var(--panel); border-radius:6px; padding:10px 14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  button { flex:1 1 30%; min-height:56px; font:700 17px system-ui, sans-serif; border:0; border-radius:6px; background:var(--key); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); color:#000; }
+  button:disabled { opacity:.35; cursor:default; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; margin:8px 0; cursor:pointer; }
+  label.opt input { margin-top:5px; }
+  .muted { color:var(--muted); } .small { font-size:14px; }
+  #fwinfo, #devinfo { margin-top:6px; font-size:14px; min-height:1.3em; }
+  .ok { color:var(--good); } .err { color:var(--warn); } .bad { color:var(--bad); }
+  #status { min-height:1.4em; margin:8px 0; color:var(--muted); }
+  .bar { height:14px; background:#333; border-radius:7px; overflow:hidden; }
+  .bar div { height:100%; width:0; background:var(--accent); transition:width .15s; }
+  ol.stages { list-style:none; padding:0; margin:10px 0 0; display:flex; gap:6px; flex-wrap:wrap; font-size:14px; }
+  ol.stages li { background:var(--key); color:var(--muted); border-radius:4px; padding:3px 9px; }
+  ol.stages li.now { background:var(--accent); color:#000; font-weight:700; }
+  ol.stages li.done { color:var(--good); }
+  details { background:var(--panel); border-radius:6px; padding:8px 14px; margin-top:12px; }
+  summary { font-weight:600; cursor:pointer; }
+  details[open] summary { margin-bottom:6px; }
+  code { background:#000; padding:1px 5px; border-radius:3px; font-size:14px; }
+  a { color:var(--accent); }
+  .warnbox { border-left:4px solid var(--warn); padding:6px 12px; background:#24190e; border-radius:4px; margin:10px 0; }
+  #nousb { display:none; }
+  footer { margin:28px 0 10px; font-size:14px; color:var(--muted); }
+  ol.steps { padding-left:22px; margin:6px 0; } ol.steps li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header>NANOVNA-H FIRMWARE INSTALLER</header>
+<main>
+  <p>Installs <b>DipStick Lite Landscape</b> on a <b>2.8" NanoVNA-H</b> from this browser. It saves a backup of the unit first,
+     then writes only the firmware area, so your calibrations and settings are kept. It works on units that STM32CubeProgrammer says have 64 KB.</p>
+  <div id="nousb" class="warnbox">This browser can't reach USB devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac or Linux). Phones can't do it.</div>
+
+  <h2><span class="n">1</span>Choose the firmware</h2>
+  <div class="card">
+    <label class="opt"><input type="radio" name="src" value="latest" checked><span>Latest release: <b id="latestname">checking…</b></span></label>
+    <label class="opt"><input type="radio" name="src" value="file"><span>A <code>.bin</code> file on this computer (another version, or official DipStick Lite)<br>
+      <input type="file" id="file" accept=".bin" class="small" style="margin-top:6px"></span></label>
+    <div id="fwinfo"></div>
+  </div>
+
+  <h2><span class="n">2</span>Put the NanoVNA in update mode</h2>
+  <div class="card">
+    <ol class="steps">
+      <li>Switch the NanoVNA <b>off</b>, and plug it into this computer with a USB-C <b>data</b> cable.</li>
+      <li>Hold the <b>jog switch pressed in</b>, and switch it <b>on</b>. Let go: the screen stays <b>white</b> (or dark). That's update mode.</li>
+    </ol>
+    <p class="muted small">Already running DipStick Lite? Settings → Firmware, pressed twice, does the same.</p>
+    <details>
+      <summary>Windows: first time only, the USB driver</summary>
+      <p class="small">The browser needs the WinUSB driver for update mode. In update mode, run <a href="https://zadig.akeo.ie/">Zadig</a>,
+        click <b>Options → List All Devices</b>, pick <b>STM32 BOOTLOADER</b>, check the right-hand box says <b>WinUSB</b>, then <b>Replace Driver</b> (or Install Driver).
+        Afterwards STM32CubeProgrammer won't see the NanoVNA in update mode; reinstalling it puts its driver back.</p>
+    </details>
+    <details>
+      <summary>Linux: if CONNECT shows nothing, or says access denied</summary>
+      <p class="small">Allow your user to reach the bootloader, then unplug and replug:<br>
+      <code>echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666"' | sudo tee /etc/udev/rules.d/50-stm32-dfu.rules &amp;&amp; sudo udevadm control --reload</code></p>
+    </details>
+    <p class="small muted">Mac: nothing to install.</p>
+  </div>
+
+  <h2><span class="n">3</span>Connect and install</h2>
+  <div class="row">
+    <button id="connect">CONNECT</button>
+    <button id="install" class="primary" disabled>INSTALL</button>
+  </div>
+  <div id="devinfo" class="muted">Press CONNECT, then pick <b>STM32 BOOTLOADER</b> in the list.</div>
+  <div id="status"></div>
+  <div class="bar"><div id="bar"></div></div>
+  <ol class="stages" id="stages">
+    <li data-s="backup">Backup</li><li data-s="erase">Erase</li><li data-s="write">Write</li><li data-s="verify">Verify</li><li data-s="start">Start</li>
+  </ol>
+  <div class="row"><button id="savebk" disabled>SAVE BACKUP AGAIN</button></div>
+  <p class="small muted">The backup downloads by itself before anything is changed: keep it. It's the whole chip (128 KB): the firmware that was there, your calibrations and settings.
+     Don't unplug or switch off while it's working; it takes about a minute.</p>
+
+  <details>
+    <summary>Restore a backup</summary>
+    <p class="small">Puts a backup back exactly as it was: firmware, calibrations and settings. Use a backup saved by this page, or a 128 KB read from STM32CubeProgrammer or dfu-util.
+      Connect in update mode first (step 3, CONNECT only).</p>
+    <input type="file" id="bkfile" accept=".bin" class="small">
+    <div class="row"><button id="restore" disabled>RESTORE</button></div>
+  </details>
+
+  <details>
+    <summary>Trouble?</summary>
+    <ul class="small">
+      <li><b>Nothing in the CONNECT list:</b> it isn't in update mode (white screen), the cable is charge-only, or on Windows the driver step above hasn't been done. A USB 2 port or hub can help.</li>
+      <li><b>"Access denied" or "Unable to claim interface":</b> close STM32CubeProgrammer and any other program using the NanoVNA. On Linux, see the udev step.</li>
+      <li><b>It stopped part-way:</b> don't panic. Update mode is built into the chip and can't be erased. Switch off, back into update mode, CONNECT, INSTALL again.</li>
+      <li><b>Something else:</b> <a href="https://github.com/Slushy90/NanoVNA-DipStick/issues">open an issue</a>, with what the page said.</li>
+    </ul>
+  </details>
+
+  <footer>
+    DipStick Lite Landscape by Slushy90, based on DipStick Lite by <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">Dude Tested</a>.
+    This installer is part of the <a href="https://github.com/Slushy90/NanoVNA-DipStick">Slushy90 fork</a> (GPL-3.0), not Dude Tested's project.<br>
+    <a href="https://github.com/Slushy90/NanoVNA-DipStick/releases">Releases</a> ·
+    <a href="https://github.com/Slushy90/NanoVNA-DipStick/blob/landscape/INSTALL.md">Install guide</a> ·
+    <a href="../">Screen capture</a> ·
+    <a href="https://github.com/Slushy90/NanoVNA-DipStick/discussions">Discussions</a>
+  </footer>
+</main>
+
+<script type="module">
+import { DfuSe, VID, PID, install, restore, checkImage } from './dfu.js';
+const $ = id => document.getElementById(id);
+let image = null, imageName = '', dfu = null, backup = null, backupName = '', busy = false;
+
+if (!('usb' in navigator)) { $('nousb').style.display = 'block'; $('connect').disabled = true; }
+
+const hex = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('');
+function status(t, cls = '') { $('status').textContent = t; $('status').className = cls; }
+function setStage(s, frac) {
+  const order = ['backup', 'erase', 'write', 'verify', 'start'];
+  for (const li of $('stages').children) {
+    const k = order.indexOf(li.dataset.s), n = order.indexOf(s);
+    li.className = k < n ? 'done' : k === n ? 'now' : '';
+  }
+  const n = order.indexOf(s);
+  $('bar').style.width = (n < 0 ? 0 : (n + frac) / order.length * 100) + '%';
+}
+function resetStages() { for (const li of $('stages').children) li.className = ''; $('bar').style.width = '0'; }
+function refresh() {
+  $('install').disabled = busy || !dfu || !image;
+  $('restore').disabled = busy || !dfu || !$('bkfile').files.length;
+  $('connect').disabled = busy || !('usb' in navigator);
+}
+function download(bytes, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+// 1. Firmware
+let latest = null;
+async function loadLatest() {
+  try {
+    const m = await (await fetch('firmware/latest.json', { cache: 'no-store' })).json();
+    const buf = await (await fetch('firmware/' + m.file, { cache: 'no-store' })).arrayBuffer();
+    if (await hex(buf) !== m.sha256) throw new Error('checksum');
+    latest = { buf, name: m.file, version: m.version, sha: m.sha256 };
+    $('latestname').textContent = `Landscape ${m.version}`;
+  } catch (e) { $('latestname').textContent = 'couldn\'t load it: use a file instead'; }
+  pick();
+}
+async function pick() {
+  const src = document.querySelector('input[name=src]:checked').value;
+  image = null; $('fwinfo').textContent = ''; $('fwinfo').className = '';
+  if (src === 'latest') {
+    if (!latest) { refresh(); return; }
+    image = latest.buf; imageName = latest.name;
+    $('fwinfo').innerHTML = `<span class="ok">✓</span> ${latest.name}, ${(image.byteLength / 1024).toFixed(1)} KB, SHA-256 ${latest.sha.slice(0, 16)}…`;
+  } else {
+    const f = $('file').files[0];
+    if (!f) { $('fwinfo').textContent = 'Choose a .bin file.'; refresh(); return; }
+    const buf = await f.arrayBuffer(), bad = checkImage(buf);
+    if (bad) { $('fwinfo').textContent = bad; $('fwinfo').className = 'err'; refresh(); return; }
+    image = buf; imageName = f.name;
+    $('fwinfo').innerHTML = `<span class="ok">✓</span> ${f.name}, ${(buf.byteLength / 1024).toFixed(1)} KB, SHA-256 ${(await hex(buf)).slice(0, 16)}…`;
+  }
+  refresh();
+}
+for (const r of document.querySelectorAll('input[name=src]')) r.onchange = pick;
+$('file').onchange = () => { document.querySelector('input[value=file]').checked = true; pick(); };
+$('bkfile').onchange = refresh;
+loadLatest();
+
+// 3. Connect
+$('connect').onclick = async () => {
+  try {
+    const dev = await navigator.usb.requestDevice({ filters: [{ vendorId: VID, productId: PID }] });
+    status('Connecting…');
+    dfu = new DfuSe(dev);
+    await dfu.open();
+    const kb = dfu.layout ? dfu.layout.kb : null;
+    if (kb && kb > 128) { $('devinfo').innerHTML = `<span class="bad">This unit reports ${kb} KB: it isn't a 2.8" NanoVNA-H (an H4?). Use the H4's own firmware.</span>`; dfu = null; status(''); refresh(); return; }
+    $('devinfo').innerHTML = `<span class="ok">✓ Connected</span> in update mode` +
+      (kb === 64 ? '. It says 64 KB, as many H units do: that\'s fine here.' : kb ? `, ${kb} KB.` : '.');
+    status('Ready. Press INSTALL.', 'ok');
+  } catch (e) {
+    dfu = null;
+    if (e.name === 'NotFoundError') status('Nothing chosen. Is it in update mode (white screen)? On Windows, has the driver step been done?', 'err');
+    else status(e.message, 'err');
+  }
+  refresh();
+};
+
+// 4. Install
+const label = { backup: 'Saving a backup…', erase: 'Erasing the firmware area…', write: 'Writing…', verify: 'Checking what was written…', start: 'Starting the new firmware…' };
+async function run(job) {
+  busy = true; refresh(); resetStages();
+  window.onbeforeunload = () => 'The NanoVNA is being updated.';
+  try { await job(); }
+  catch (e) { status(e.message, 'bad'); }
+  finally { busy = false; window.onbeforeunload = null; refresh(); }
+}
+$('install').onclick = () => run(async () => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const r = await install(dfu, image, {
+    step: (s, d, t) => { status(label[s]); setStage(s, d / t); },
+    onBackup: (b, partial) => {
+      backup = b; backupName = `NanoVNA-H-backup-${stamp}.bin`;
+      download(b, backupName); $('savebk').disabled = false;
+      if (partial) $('devinfo').innerHTML = '<span class="err">This unit only lets 64 KB be read, so the backup has the old firmware but not your calibrations. They are kept on the unit anyway.</span>';
+    }
+  });
+  setStage('start', 1);
+  status((r.partial ? 'Installed (checked as far as the unit lets it be read). ' : 'Installed and checked. ') +
+    'The NanoVNA restarts by itself: check Settings → About. If the screen stays white, switch it off and on.', 'ok');
+  dfu = null; if (!r.partial) $('devinfo').textContent = 'Disconnected. To install again, put it back in update mode and CONNECT.';
+});
+$('savebk').onclick = () => backup && download(backup, backupName);
+
+// Restore
+$('restore').onclick = async () => {
+  const f = $('bkfile').files[0]; if (!f) return;
+  if (!confirm(`Put ${f.name} back? It replaces the firmware, calibrations and settings on the NanoVNA with the ones in the backup.`)) return;
+  const buf = await f.arrayBuffer();
+  run(async () => {
+    await restore(dfu, buf, { step: (s, d, t) => { status(label[s] || ''); setStage(s, d / t); } });
+    setStage('start', 1);
+    status('Backup restored. The NanoVNA restarts by itself.', 'ok');
+    dfu = null; $('devinfo').textContent = 'Disconnected.';
+  });
+};
+</script>
+</body>
+</html>
