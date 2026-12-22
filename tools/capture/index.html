@@ -78,6 +78,10 @@
 const $ = id => document.getElementById(id);
 const status = (t, cls) => { const s = $("status"); s.textContent = t; s.className = cls || ""; };
 let port = null, reader = null, rx = new Uint8Array(0), waiters = [];
+// Android: Chrome reaches the NanoVNA through WebUSB (its Web Serial doesn't see it), talking to
+// the USB serial's data interface directly. PCs keep Web Serial: their serial driver owns the port.
+const USE_USB = /Android/i.test(navigator.userAgent) && "usb" in navigator;
+let usbDev = null;
 const opts = JSON.parse(localStorage.getItem("nvcap") || "{}");
 for (const k of ["size", "rotate", "swap", "scale"]) {
   const el = $(k);
@@ -85,9 +89,24 @@ for (const k of ["size", "rotate", "swap", "scale"]) {
   el.addEventListener("change", () => { opts[k] = el.type === "checkbox" ? el.checked : el.value; try { localStorage.setItem("nvcap", JSON.stringify(opts)); } catch (e) {} });
 }
 
-if (!("serial" in navigator)) {
-  status("This browser has no USB serial (Web Serial). Use Chrome on Android (148 or newer), or Chrome or Edge on a PC.", "err");
+if (!USE_USB && !("serial" in navigator)) {
+  status("This browser can't reach USB devices. Use Chrome on an Android phone (with a USB OTG adapter), or Chrome or Edge on a PC.", "err");
   $("connect").disabled = true;
+}
+function feed(value) {
+  const n = new Uint8Array(rx.length + value.length);
+  n.set(rx); n.set(value, rx.length); rx = n;
+  waiters.forEach(w => w());
+}
+// WebUSB: the NanoVNA's USB serial is interface 0 (control) and 1 (data, endpoint 1 in and out)
+async function usbLoop() {
+  while (usbDev) {
+    try {
+      const r = await usbDev.transferIn(1, 64);
+      if (r.data && r.data.byteLength) feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+    } catch (e) { break; }
+  }
+  setConnected(false);
 }
 
 // Everything the NanoVNA sends goes into rx; capture() waits on it
@@ -98,9 +117,7 @@ async function readLoop() {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
-        const n = new Uint8Array(rx.length + value.length);
-        n.set(rx); n.set(value, rx.length); rx = n;
-        waiters.forEach(w => w());
+        feed(value);
       }
     } catch (e) { break; } finally { reader.releaseLock(); }
   }
@@ -122,16 +139,38 @@ function indexOf(hay, needle, from = 0) {
   return -1;
 }
 const enc = new TextEncoder();
-async function send(t) { const w = port.writable.getWriter(); await w.write(enc.encode(t)); w.releaseLock(); }
+async function send(t) {
+  if (usbDev) { await usbDev.transferOut(1, enc.encode(t)); return; }
+  const w = port.writable.getWriter(); await w.write(enc.encode(t)); w.releaseLock();
+}
 
 function setConnected(on) {
   $("capture").disabled = !on;
   $("connect").textContent = on ? "DISCONNECT" : "CONNECT";
-  if (!on && port) { port = null; status("Disconnected."); }
+  if (!on && (port || usbDev)) { port = null; usbDev = null; status("Disconnected."); }
 }
 
 $("connect").onclick = async () => {
+  if (usbDev) { const d = usbDev; usbDev = null; try { await d.close(); } catch (e) {} setConnected(false); return; }
   if (port) { try { await reader.cancel(); await port.close(); } catch (e) {} setConnected(false); return; }
+  if (USE_USB) {
+    try {
+      const d = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0x5740 }] });
+      await d.open();
+      if (!d.configuration) await d.selectConfiguration(1);
+      await d.claimInterface(0); await d.claimInterface(1);
+      // DTR and RTS on, as a serial terminal does when it opens the port
+      await d.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x22, value: 0x03, index: 0 }).catch(() => {});
+      usbDev = d; port = null; rx = new Uint8Array(0);
+      usbLoop();
+      setConnected(true);
+      status("Connected. Put the screen you want on the NanoVNA, then CAPTURE.", "ok");
+    } catch (e) {
+      usbDev = null;
+      status(e.name === "NotFoundError" ? "No NanoVNA chosen. Is it switched on (normally, not in update mode) and plugged in through the OTG adapter?" : "Could not open it: " + e.message + ". Unplug it, plug it back in and try again.", "err");
+    }
+    return;
+  }
   try {
     try { port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0483 }] }); }
     catch (e) { if (e.name === "NotFoundError") throw e; port = await navigator.serial.requestPort(); }
@@ -167,7 +206,7 @@ $("capture").onclick = async () => {
   } catch (e) {
     status(e.message === "timeout" ? "No picture came back. Is \"PC link\" set to USB in Settings? Try again." : "Capture failed: " + e.message, "err");
   }
-  $("capture").disabled = !port;
+  $("capture").disabled = !(port || usbDev);
 };
 
 // RGB565, big-endian as the firmware sends it (its RGB565 macro keeps colours byte-swapped)
