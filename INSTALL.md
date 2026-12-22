@@ -6,6 +6,13 @@ and **your calibrations are kept**.
 
 > **Not for the 4" NanoVNA-H4.** This firmware is for the 2.8" NanoVNA-H only.
 
+> **Quicker way: the [browser installer](https://slushy90.github.io/NanoVNA-DipStick/flash/).**
+> In Chrome or Edge on a computer: put the NanoVNA in update mode (Part 3, step 3), press
+> CONNECT, then INSTALL. It saves the backup for you, keeps your calibrations, and works on
+> "64 KB" units too. On Windows it needs a one-off driver step (Zadig), explained on the page;
+> after that, STM32CubeProgrammer won't see the NanoVNA in update mode until you reinstall it.
+> The rest of this guide is the STM32CubeProgrammer way, which needs no driver change.
+
 ## What you need
 
 - A **Windows PC or laptop**. STM32CubeProgrammer also runs on Mac and Linux, and the

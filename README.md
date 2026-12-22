@@ -8,6 +8,11 @@ HamRadioDude's repo.
 
 **Download:** the latest firmware (.bin) is on the
 [Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest).
+**Easiest: install from your browser.** The [browser installer](https://slushy90.github.io/NanoVNA-DipStick/flash/)
+(Chrome or Edge on a computer) backs up your unit, installs the latest release and keeps your calibrations,
+with nothing else to install on a Mac. On Windows it needs a one-off USB driver step, explained on the page.
+It also works on units that STM32CubeProgrammer says have 64 KB.
+
 **New to flashing?** Follow the step-by-step [installation guide](INSTALL.md), with pictures.
 **Questions, or something to show off?** Use [Discussions](https://github.com/Slushy90/NanoVNA-DipStick/discussions): Q&A for help, and
 [Show and tell](https://github.com/Slushy90/NanoVNA-DipStick/discussions/categories/show-and-tell) for your captures and antennas.
