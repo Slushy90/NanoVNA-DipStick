@@ -2482,8 +2482,12 @@ static void l_jog_hold(int d) {
   systime_t t0 = chVTGetSystemTimeX(), last = t0;
   int n = 0;
   if (L.dirty || L.live) l_render();
-  while (get_buttons() & (BUTTON_UP | BUTTON_DOWN)) {
+  // Let go means open for 40 ms: a worn or lightly held jog opens for a moment, and stopping on
+  // that one reading left it held but ignored, as if frozen, until let go and pressed again
+  for (int open = 0; ; ) {
     chThdSleepMilliseconds(10);
+    if (!(get_buttons() & (BUTTON_UP | BUTTON_DOWN))) { if (++open >= 4) break; continue; }
+    open = 0;
     systime_t now = chVTGetSystemTimeX();
     if (now - t0 < L_HOLD_DELAY) continue;
     if (now - last < (n < 8 ? MS2ST(120) : MS2ST(60))) continue;

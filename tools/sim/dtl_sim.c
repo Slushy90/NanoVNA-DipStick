@@ -350,7 +350,12 @@ static void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
 static uint16_t q_btn, q_release; static int q_touch_x = -1, q_touch_y = -1, q_touch_phase;
 // Jog held: get_buttons reports the direction until sim_now passes hold_until
 static systime_t hold_until; static int hold_mask;
-static int get_buttons(void) { return sim_now < hold_until ? hold_mask : 0; }
+static systime_t hold_from; static int hold_bounce;   // a worn jog: open for 10 ms every 370 ms while held
+static int get_buttons(void) {
+  if (!(sim_now < hold_until)) return 0;
+  if (hold_bounce && sim_now > hold_from && ((sim_now - hold_from) / 10) % 37 == 20) return 0;
+  return hold_mask;
+}
 static systime_t last_button_down_ticks;
 static uint16_t btn_check(void) { uint16_t v = q_btn; q_btn = 0; return v; }
 static uint16_t btn_wait_release(void) { return q_release; }
@@ -498,7 +503,7 @@ static void sim_thru_skip(void) {}
 static void push(void)      { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_SINGLE_CLICK; act(); sim_thru_skip(); }
 static void long_push(void) { q_btn = EVT_BUTTON_SINGLE_CLICK; q_release = EVT_BUTTON_DOWN_LONG; act(); }
 static void jog(int d)      { q_btn = d > 0 ? EVT_UP : EVT_DOWN; act(); }
-static void jog_hold(int d, int ms) { hold_mask = d > 0 ? BUTTON_UP : BUTTON_DOWN; hold_until = sim_now + ms; jog(d); hold_until = 0; }
+static void jog_hold(int d, int ms) { hold_mask = d > 0 ? BUTTON_UP : BUTTON_DOWN; hold_from = sim_now; hold_until = sim_now + ms; jog(d); hold_until = 0; }
 #ifdef DT_LITE_LANDSCAPE
 static void tap(int x, int y) { q_touch_x = x; q_touch_y = y; /* landscape: panel coordinates as drawn */ q_touch_phase = 1; operation_requested |= OP_TOUCH; dt_ui_input(); loop_once(); }
 #else
@@ -1650,6 +1655,18 @@ int main(int argc, char **argv) {
       }
     }
     l_custom_store(50000000, 54000000); }
+  // The reported freeze: a held jog whose contact opens for a moment stopped moving until let go
+  { l_open_band(5); attached = PART_ANTENNA;
+    int views[] = { LV_CHART, LV_CHECK };
+    for (int k = 0; k < 2; k++) {
+      l_go(views[k], 0); loop_once(); loop_once();
+      L.marker = 0; L.dirty = true; loop_once();
+      freq_t t0 = dt_target_freq;
+      hold_bounce = 1; jog_hold(1, 4000); hold_bounce = 0; loop_once();
+      if (k == 0) expect("worn jog held 4 s on the SWR chart: the marker keeps going to the end", L.marker == sweep_points - 1);
+      else expect("worn jog held 4 s in Antenna Check: the target keeps moving", dt_target_freq > t0 + 20000);
+    }
+  }
 #endif
   fails += golden_finish(argc, argv);
   printf("\n%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
