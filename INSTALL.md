@@ -9,14 +9,15 @@ and **your calibrations are kept**.
 There are two ways to install it. Both keep your calibrations:
 
 - **[Way 1: the browser installer](#way-1-the-browser-installer-quickest)** (quickest): a web page
-  in Chrome or Edge. A few clicks, and it makes the backup for you.
+  in Chrome or Edge on a computer, or Chrome on an Android phone. A few clicks, and it makes the backup for you.
 - **[Way 2: STM32CubeProgrammer](#way-2-stm32cubeprogrammer)**: ST's free programming tool, if
   you'd rather use it or the browser way doesn't work for you.
 
 ## Way 1: the browser installer (quickest)
 
 **What you need:** a computer (Windows, Mac or Linux) with **Chrome** or **Edge**, the
-NanoVNA, and a USB-C **data** cable. Phones can't do this.
+NanoVNA, and a USB-C **data** cable. An **Android phone** with **Chrome** works too, through a
+USB **OTG adapter** (USB-C plug to USB-A socket, then the NanoVNA's normal lead). iPhones can't.
 
 ### Step 1: Open the installer
 

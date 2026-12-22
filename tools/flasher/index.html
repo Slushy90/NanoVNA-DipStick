@@ -45,7 +45,7 @@
 <main>
   <p>Installs <b>DipStick Lite Landscape</b> on a <b>2.8" NanoVNA-H</b> from this browser. It saves a backup of the unit first,
      then writes only the firmware area, so your calibrations and settings are kept. It works on units that STM32CubeProgrammer says have 64 KB.</p>
-  <div id="nousb" class="warnbox">This browser can't reach USB devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac or Linux). Phones can't do it.</div>
+  <div id="nousb" class="warnbox">This browser can't reach USB devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac or Linux), or <b>Chrome</b> on an Android phone with a USB OTG adapter. iPhones can't do it.</div>
 
   <h2><span class="n">1</span>Choose the firmware</h2>
   <div class="card">
@@ -58,7 +58,7 @@
   <h2><span class="n">2</span>Put the NanoVNA in update mode</h2>
   <div class="card">
     <ol class="steps">
-      <li>Switch the NanoVNA <b>off</b>, and plug it into this computer with a USB-C <b>data</b> cable.</li>
+      <li>Switch the NanoVNA <b>off</b>, and plug it into this computer with a USB-C <b>data</b> cable (or into an Android phone through a USB OTG adapter).</li>
       <li>Hold the <b>jog switch pressed in</b>, and switch it <b>on</b>. Let go: the screen stays <b>white</b> (or dark). That's update mode.</li>
     </ol>
     <p class="muted small">Already running DipStick Lite? Settings → Firmware, pressed twice, does the same.</p>
@@ -73,7 +73,7 @@
       <p class="small">Allow your user to reach the bootloader, then unplug and replug:<br>
       <code>echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0666"' | sudo tee /etc/udev/rules.d/50-stm32-dfu.rules &amp;&amp; sudo udevadm control --reload</code></p>
     </details>
-    <p class="small muted">Mac: nothing to install.</p>
+    <p class="small muted">Mac and Android: nothing to install.</p>
   </div>
 
   <h2><span class="n">3</span>Connect and install</h2>
