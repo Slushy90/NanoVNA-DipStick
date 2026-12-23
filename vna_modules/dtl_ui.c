@@ -1108,10 +1108,20 @@ static void l_row(int y, const char *label, const char *value, pixel_t vc) {
 #ifdef DT_LITE_LANDSCAPE
 // SWR scales for the charts (SWR chart: AUTO or fixed; Antenna Check graph: AUTO). SWR chart scale: AUTO (the smallest that fits the sweep) or fixed 1-2, 1-3, 1-4, 1-10.
 // Tap the scale numbers or the tag to change it. Not saved: AUTO again after power-off
-static const float l_cs_top[4] = {2.0f, 3.0f, 4.0f, 10.0f};
-static const char *const l_cs_lbl[4][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "3", NULL}, {"1", "2", "3", "4"}, {"1", "4", "7", "10"}};
-static const char *const l_cs_tag[4] = {"1-2", "1-3", "1-4", "1-10"};
-static uint8_t l_cs_choice;          // 0 AUTO, 1..4 a fixed scale
+// The 5th (only by tapping, never AUTO) is S11 log magnitude: 0 dB at the top to -30 dB
+static const float l_cs_top[5] = {2.0f, 3.0f, 4.0f, 10.0f, 0.0f};
+static const char *const l_cs_lbl[5][4] = {{"1", "1.5", "2", NULL}, {"1", "2", "3", NULL}, {"1", "2", "3", "4"}, {"1", "4", "7", "10"}, {"-30", "-20", "-10", "0"}};
+static const char *const l_cs_tag[5] = {"1-2", "1-3", "1-4", "1-10", "S11 dB"};
+#define L_CS_LOGMAG 4
+#define L_LOGMAG_BOT (-30.0f)
+static uint8_t l_cs_choice;          // 0 AUTO, 1..5 a fixed scale (5: log magnitude)
+// S11 in dB from the SWR: |G| = (SWR - 1) / (SWR + 1), 20 log10 |G|; a perfect match is -inf, kept at -99
+static float l_s11_db(int i) {
+  float s = dt_swr_point(i);
+  if (!(s < 1e6f)) return 0.0f;                                  // reflects everything
+  float g = (s - 1.0f) / (s + 1.0f);
+  return g > 1e-5f ? 20.0f * log10f(g) : -99.0f;
+}
 static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
 // The smallest scale that fits a value, with hysteresis so a value near a boundary does not
 // flip scales on every sweep: go up only when it is 10% over the top, come down only when
@@ -1385,10 +1395,11 @@ static void l_chart_screen(void) {
   if (sc != l_cs_drawn) l_live = false;                       // a new scale: grid and labels too
   l_cs_drawn = sc;
   float top = l_cs_top[sc];
+  bool lm = sc == L_CS_LOGMAG;
   int ng = l_cs_lbl[sc][3] ? 4 : 3;
   for (int k = 0; k < ng; k++) {
     grid[k] = gy + gh - 1 - k * (gh - 1) / (ng - 1);
-    gcol[k] = k == 1 ? C_MUTED : C_LINE;
+    gcol[k] = k == (lm ? 2 : 1) ? C_MUTED : C_LINE;           // the brighter line: about SWR 2 (-10 dB)
   }
   if (!l_live) {
     l_fill(0, L_BAR_H, L_W, L_KEYS_Y - L_BAR_H, C_BG);
@@ -1413,10 +1424,20 @@ static void l_chart_screen(void) {
   if (L.marker < 0) L.marker = 0;
   if (L.marker >= n) L.marker = n - 1;
   if (L.have && n > 1) {
+#ifdef DT_LITE_LANDSCAPE
+    if (lm) { l_cv = l_s11_db; l_cv_bot = L_LOGMAG_BOT; }        // l_curve draws dB, -30 to 0
+#endif
     l_curve(gx, gy, gw, gh, top, grid, gcol, ng, gx + L.marker * (gw - 2) / (n - 1));
+#ifdef DT_LITE_LANDSCAPE
+    l_cv = dt_swr_point; l_cv_bot = 1.0f;
+#endif
     float v = dt_swr_point(L.marker);
     plot_printf(b, sizeof b, "%.3f MHz", ARG_F((float)getFrequency(L.marker) / 1e6f));
     l_textf(8, L_BAR_H + 6, 0, 1, C_TEXT, C_BG, 100, b);
+#ifdef DT_LITE_LANDSCAPE
+    if (lm) { float d = l_s11_db(L.marker); if (d < -60.0f) d = -60.0f; plot_printf(b, sizeof b, "%.1f dB", ARG_F(d)); }
+    else
+#endif
     if (v < 10.0f) plot_printf(b, sizeof b, "SWR %.2f", ARG_F(v)); else strcpy(b, "SWR HIGH");
     l_textf(L_W - 8, L_BAR_H + 4, 2, 2, v < 10.0f ? l_swr_color(v) : C_BAD, C_BG, 120, b);
   } else for (int k = 0; k < ng; k++) l_fill(gx, grid[k], gw, 1, gcol[k]);
@@ -2462,7 +2483,7 @@ static void l_touch(int x, int y) {
 #ifdef DT_LITE_LANDSCAPE
   // SWR chart: a tap on the scale numbers (left of the chart) or on the scale tag changes the scale
   if (L.view == LV_CHART && y > L_BAR_H && y < L_KEYS_Y && (x < L_CHART_X + 2 || (y < 58 && x < 110))) {
-    l_cs_choice = (uint8_t)((l_cs_choice + 1) % 5); L.dirty = true; return;
+    l_cs_choice = (uint8_t)((l_cs_choice + 1) % 6); L.dirty = true; return;     // AUTO, 4 SWR scales, S11 dB
   }
   if ((L.view == LV_CHART || (L.view == LV_HF && L.hf_ok && y < L_KEYS_Y - 28)) && y > L_BAR_H) {   // HF: not the band table
 #else

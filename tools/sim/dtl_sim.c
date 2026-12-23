@@ -1229,6 +1229,9 @@ int main(int argc, char **argv) {
     screen("chart_auto");
     tap(10, 120); l_render(); expect("landscape: tap on the numbers: fixed 1-2", l_cs_choice == 1 && l_cs_drawn == 0); screen("chart_fixed12");
     tap(10, 120); tap(10, 120); tap(10, 120); l_render(); expect("landscape: ... to fixed 1-10", l_cs_choice == 4 && l_cs_drawn == 3); screen("chart_fixed110");
+    tap(10, 120); l_render(); expect("landscape: one more: S11 log magnitude (dB)", l_cs_choice == 5 && l_cs_drawn == L_CS_LOGMAG); screen("chart_logmag");
+    expect("...nothing attached: everything reflects, 0 dB", dt_swr_point(L.marker) > 1e6f ? l_s11_db(L.marker) == 0.0f : 1);
+    expect("...and the curve goes back to SWR for the other screens", l_cv == dt_swr_point && l_cv_bot == 1.0f);
     tap(10, 120); l_render(); expect("landscape: and back to AUTO", l_cs_choice == 0);
     int mk = L.marker; tap(200, 120); expect("landscape: a tap on the chart still moves the marker", L.marker != mk && l_cs_choice == 0);
   }
@@ -1655,6 +1658,13 @@ int main(int argc, char **argv) {
       }
     }
     l_custom_store(50000000, 54000000); }
+  // S11 log magnitude on a real dip: 20m with the simulated antenna
+  { l_open_band(5); attached = PART_ANTENNA; l_cs_choice = 5; l_go(LV_CHART, 0); loop_once(); loop_once();
+    int best = 0; for (int i = 1; i < sweep_points; i++) if (dt_swr_point(i) < dt_swr_point(best)) best = i;
+    L.marker = best; L.dirty = true; l_render();
+    float sw = dt_swr_point(best), want = 20.0f * log10f((sw - 1) / (sw + 1));
+    expect("S11 dB on 20m: the marker at the dip reads 20 log10 |G| from its SWR", fabsf(l_s11_db(best) - want) < 0.01f && want < -10.0f);
+    screen("chart_logmag_20m"); l_cs_choice = 0; }
   // The reported freeze: a held jog whose contact opens for a moment stopped moving until let go
   { l_open_band(5); attached = PART_ANTENNA;
     int views[] = { LV_CHART, LV_CHECK };
