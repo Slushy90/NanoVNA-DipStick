@@ -80,7 +80,10 @@ const status = (t, cls) => { const s = $("status"); s.textContent = t; s.classNa
 let port = null, reader = null, rx = new Uint8Array(0), waiters = [];
 // Android: Chrome reaches the NanoVNA through WebUSB (its Web Serial doesn't see it), talking to
 // the USB serial's data interface directly. PCs keep Web Serial: their serial driver owns the port.
-const USE_USB = /Android/i.test(navigator.userAgent) && "usb" in navigator;
+// (an Android tablet in Chrome's "desktop site" mode calls itself Linux, but has a touch screen)
+const USE_USB = "usb" in navigator && (/Android/i.test(navigator.userAgent) ||
+  (navigator.userAgentData && navigator.userAgentData.platform === "Android") ||
+  (/Linux/i.test(navigator.userAgent) && !/CrOS/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0));
 let usbDev = null;
 const opts = JSON.parse(localStorage.getItem("nvcap") || "{}");
 for (const k of ["size", "rotate", "swap", "scale"]) {
