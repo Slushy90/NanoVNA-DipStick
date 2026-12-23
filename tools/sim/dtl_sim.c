@@ -1664,7 +1664,8 @@ int main(int argc, char **argv) {
     L.marker = best; L.dirty = true; l_render();
     float sw = dt_swr_point(best), want = 20.0f * log10f((sw - 1) / (sw + 1));
     expect("S11 dB on 20m: the marker at the dip reads 20 log10 |G| from its SWR", fabsf(l_s11_db(best) - want) < 0.01f && want < -10.0f);
-    screen("chart_logmag_20m"); l_cs_choice = 0; }
+    screen("chart_logmag_20m");
+    l_cs_choice = 0; l_live = false; L.dirty = true; l_render(); screen("chart_swr_20m"); }
   // The reported freeze: a held jog whose contact opens for a moment stopped moving until let go
   { l_open_band(5); attached = PART_ANTENNA;
     int views[] = { LV_CHART, LV_CHECK };
