@@ -1120,7 +1120,7 @@ static float l_s11_db(int i) {
   float s = dt_swr_point(i);
   if (!(s < 1e6f)) return 0.0f;                                  // reflects everything
   float g = (s - 1.0f) / (s + 1.0f);
-  return g > 1e-5f ? 20.0f * log10f(g) : -99.0f;
+  return g > 1e-5f ? 2.0f * vna_log10f_x_10(g) : -99.0f;          // the firmware's own log: no libm log10f
 }
 static int8_t  l_cs_drawn = -1;      // the scale on screen now (grid and labels)
 // The smallest scale that fits a value, with hysteresis so a value near a boundary does not
