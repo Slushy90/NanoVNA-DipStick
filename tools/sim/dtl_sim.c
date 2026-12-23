@@ -1659,13 +1659,15 @@ int main(int argc, char **argv) {
     }
     l_custom_store(50000000, 54000000); }
   // S11 log magnitude on a real dip: 20m with the simulated antenna
-  { l_open_band(5); attached = PART_ANTENNA; l_cs_choice = 5; l_go(LV_CHART, 0); loop_once(); loop_once();
+  { bool hk = slot_used[0]; slot_used[0] = true;              // HF ALL calibrated, as on a real unit
+    l_open_band(5); attached = PART_ANTENNA; l_cs_choice = 5; l_go(LV_CHART, 0); loop_once(); loop_once();
     int best = 0; for (int i = 1; i < sweep_points; i++) if (dt_swr_point(i) < dt_swr_point(best)) best = i;
     L.marker = best; L.dirty = true; l_render();
     float sw = dt_swr_point(best), want = 20.0f * log10f((sw - 1) / (sw + 1));
     expect("S11 dB on 20m: the marker at the dip reads 20 log10 |G| from its SWR", fabsf(l_s11_db(best) - want) < 0.01f && want < -10.0f);
     screen("chart_logmag_20m");
-    l_cs_choice = 0; l_live = false; L.dirty = true; l_render(); screen("chart_swr_20m"); }
+    expect("...calibrated: the readings in colour, no NO CAL", l_cal_ok());
+    l_cs_choice = 0; l_live = false; L.dirty = true; l_render(); screen("chart_swr_20m"); slot_used[0] = hk; }
   // The reported freeze: a held jog whose contact opens for a moment stopped moving until let go
   { l_open_band(5); attached = PART_ANTENNA;
     int views[] = { LV_CHART, LV_CHECK };
