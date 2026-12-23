@@ -105,7 +105,7 @@ function feed(value) {
 async function usbLoop() {
   while (usbDev) {
     try {
-      const r = await usbDev.transferIn(1, 64);
+      const r = await usbDev.transferIn(1, 16384);   // many 64-byte packets per round trip; a short packet ends it
       if (r.data && r.data.byteLength) feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
     } catch (e) { break; }
   }
