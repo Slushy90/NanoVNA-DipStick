@@ -119,7 +119,7 @@ settings.
 
 1. Go to the **[Releases page](https://github.com/Slushy90/NanoVNA-DipStick/releases/latest)**.
 2. Under **Assets**, click the **.bin** file
-   (named like `NanoVNA-H_DipStick-Lite-Landscape-v1.2.bin`, with the newest version number)
+   (named like `NanoVNA-H_DipStick-Lite-Landscape-v1.5.bin`, with the newest version number)
    to download it.
    You don't need the "Source code" files.
 3. Make a folder for your NanoVNA files, for example `Documents\VNA firmware`, and
@@ -206,7 +206,7 @@ put. Wait for **100%** and a message that the download is complete.
 2. **Unplug** the USB cable.
 3. Switch it back **on**. DipStick Lite starts in landscape.
 4. To check the version: **MENU → Settings → About**. Under the Lite version it says
-   **"Landscape v1.2"** (or whichever version you installed), and lower down
+   **"Landscape v1.5"** (or whichever version you installed), and lower down
    **"Landscape by Slushy90"** with the address of the releases page.
 
 ![About: Landscape by Slushy90](doc/install/08-about.png)
