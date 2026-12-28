@@ -260,7 +260,7 @@ STM32CubeProgrammer believes it and refuses the file; a free tool called
    ```
 8. Install the new firmware (type the .bin's name exactly as it is in the folder):
    ```
-   dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D NanoVNA-H_DipStick-Lite-Landscape-v1.4.bin
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D NanoVNA-H_DipStick-Lite-Landscape-v1.5.bin
    ```
    When it says **Download done**, it's finished. Carry on from Part 6.
 

@@ -29,7 +29,7 @@ Tested on a 2.8" NanoVNA-H. Calibrations carry over from official Lite, both way
   you watch. Type any frequency, not just ham bands. **CHECK** opens Antenna Check right
   there: its band, or the Custom range moved to it.
 - **SWR chart:** SWR across the band. The scale picks itself (1-2, 1-3, 1-4 or 1-10), or
-  tap the scale to fix it.
+  tap the scale to fix it, or to show **S11 in dB** (0 to -30) instead.
 - **Smith chart:** the antenna's impedance, for those who want it.
 - **HF Overview:** SWR from 1.5 to 31 MHz in one sweep, so you can see every band an
   antenna works on. **CHECK** opens the band under the marker, or Tune Mode at that exact
